@@ -133,7 +133,7 @@ export const ChatPanel = forwardRef(function ChatPanel({ chat, config, isDesktop
           </h2>
         </div>
         <p id={noteId} className="mt-0.5 text-xs leading-4 text-ink-subtle">
-          {t('note')}
+          {t(config?.chat_mode === 'basic' ? 'note_basic' : 'note')}
         </p>
         <div className="absolute right-2.5 top-[calc(0.875rem+env(safe-area-inset-top))] flex items-center gap-0.5 md:top-3.5">
           {!empty && (
@@ -177,7 +177,7 @@ export const ChatPanel = forwardRef(function ChatPanel({ chat, config, isDesktop
             <div key={m.id} className="space-y-2">
               <Bubble message={m} />
               {m.role === 'assistant' && m.suggestion && (
-                <SuggestionCard suggestion={m.suggestion} onUse={onUseDates} />
+                <SuggestionCard suggestion={m.suggestion} comments={m.comments} onUse={(s) => onUseDates({ ...s, comments: m.comments })} />
               )}
             </div>
           ))}

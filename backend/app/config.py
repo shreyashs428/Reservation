@@ -53,6 +53,13 @@ class Settings(BaseSettings):
             return True
         return bool(self.anthropic_api_key or os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
 
+    @property
+    def chat_mode(self) -> str:
+        """How the guest chat answers: "ai" (Claude), "basic" (offline helper, no key needed) or "off"."""
+        if self.ai_assistant.strip().lower() in {"off", "false", "0", "no"}:
+            return "off"
+        return "ai" if self.assistant_enabled else "basic"
+
 
 @lru_cache
 def get_settings() -> Settings:

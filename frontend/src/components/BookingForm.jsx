@@ -12,8 +12,9 @@
 */
 import { AnimatePresence } from 'framer-motion'
 import { ArrowRight, Mail, MessageSquareText, Phone, User } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLang, useT } from '../lib/i18n'
+import { PREFILL_EVENT, PREFILL_KEY } from '../lib/prefill'
 import { Alert, Button, Field, cx } from './ui'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -139,6 +140,24 @@ export default function BookingForm({
   const phoneRef = useRef(null)
   const commentsRef = useRef(null)
   const refs = { name: nameRef, email: emailRef, phone: phoneRef, comments: commentsRef }
+
+  // A note the chat assistant drafted for the comments box ("Use these dates"). Only fills an empty box.
+  useEffect(() => {
+    const take = () => {
+      try {
+        const raw = sessionStorage.getItem(PREFILL_KEY)
+        if (!raw) return
+        sessionStorage.removeItem(PREFILL_KEY)
+        const comments = String(JSON.parse(raw)?.comments || '').slice(0, COMMENTS_MAX)
+        if (comments) setForm((f) => (f.comments.trim() ? f : { ...f, comments }))
+      } catch {
+        /* ignore a bad or blocked entry */
+      }
+    }
+    take()
+    window.addEventListener(PREFILL_EVENT, take)
+    return () => window.removeEventListener(PREFILL_EVENT, take)
+  }, [])
 
   const errors = validate(form)
   const limits = { max: NAME_MAX }

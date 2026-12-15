@@ -3,7 +3,8 @@
   "Use these dates" suggestion card.
 */
 import { isValid, parseISO } from 'date-fns'
-import { ArrowRight, CalendarCheck, CircleAlert } from 'lucide-react'
+import { motion } from 'framer-motion'
+import { ArrowRight, CalendarCheck, CircleAlert, NotebookPen, Search } from 'lucide-react'
 import { COMMON, useDates, useT } from '../../lib/i18n'
 import { Button, cx } from '../ui'
 import { CHAT_STRINGS } from './strings'
@@ -54,6 +55,7 @@ export function Bubble({ message }) {
     <div className={cx('flex', mine ? 'justify-end' : 'justify-start')}>
       <div className={cx('max-w-[85%]', mine && 'flex flex-col items-end')}>
         <span className="sr-only">{mine ? t('you_said') : t('assistant_said')}</span>
+        {!mine && message.steps?.length > 0 && <Steps steps={message.steps} />}
         <div
           className={cx(
             'break-words rounded-2xl px-3.5 py-2.5 text-[14px] leading-[1.45rem]',
@@ -76,6 +78,26 @@ export function Bubble({ message }) {
   )
 }
 
+/** What the assistant looked up before answering, as small chips. */
+function Steps({ steps }) {
+  return (
+    <ul className="mb-1.5 flex flex-wrap gap-1.5" aria-label="Checked before answering">
+      {steps.map((s, i) => (
+        <motion.li
+          key={i}
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: i * 0.08, duration: 0.25 }}
+          className="inline-flex items-center gap-1 rounded-full bg-forest-50 px-2 py-0.5 text-[11px] font-medium text-forest-800 ring-1 ring-inset ring-forest-200"
+        >
+          <Search aria-hidden className="h-2.5 w-2.5" />
+          {s}
+        </motion.li>
+      ))}
+    </ul>
+  )
+}
+
 export function Typing() {
   const t = useT(CHAT_STRINGS)
   return (
@@ -95,7 +117,7 @@ export function Typing() {
   )
 }
 
-export function SuggestionCard({ suggestion, onUse }) {
+export function SuggestionCard({ suggestion, comments, onUse }) {
   const t = useT(CHAT_STRINGS)
   const tc = useT(COMMON)
   const { fmt } = useDates()
@@ -116,6 +138,14 @@ export function SuggestionCard({ suggestion, onUse }) {
           <span className="text-forest-800"> · {tc('nights', { n })}</span>
         </p>
       </div>
+      {comments && (
+        <p className="mt-2 flex items-start gap-1.5 text-[12px] leading-5 text-forest-900">
+          <NotebookPen aria-hidden className="mt-0.5 h-3 w-3 shrink-0" />
+          <span>
+            <span className="font-medium">{t('note_for_form')}</span> {comments}
+          </span>
+        </p>
+      )}
       <Button size="sm" block className="mt-2.5" onClick={() => onUse(suggestion)}>
         {t('use_dates')} <ArrowRight aria-hidden />
       </Button>

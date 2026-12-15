@@ -165,6 +165,7 @@ def test_chat_reply_and_request_shape(client, fake):
     assert r.json() == {
         "reply": "Sat and Sun are free. Shall I fill them in?",
         "suggestion": {"check_in": d(5), "check_out": d(7), "nights": 2},
+        "steps": [], "comments": None, "mode": "ai",
     }
 
     call = fake.calls[0]
@@ -177,11 +178,13 @@ def test_chat_reply_and_request_shape(client, fake):
     assert fmt["type"] == "json_schema"
     assert fmt["schema"]["additionalProperties"] is False
     assert set(fmt["schema"]["required"]) == set(fmt["schema"]["properties"]) == {
-        "reply", "suggested_check_in", "suggested_check_out",
+        "reply", "suggested_check_in", "suggested_check_out", "form_comments",
     }
     # Opus 5.5 rejects these, and forced tool use / prefill are not allowed.
-    for banned in ("temperature", "top_p", "top_k", "thinking", "tool_choice", "tools"):
+    for banned in ("temperature", "top_p", "top_k", "thinking", "tool_choice"):
         assert banned not in call
+    assert {t["name"] for t in call["tools"]} == {"check_stay", "find_free_stays", "nearby_places"}
+    assert all(t["strict"] is True for t in call["tools"])
     assert call["messages"] == [
         {"role": "user", "content": "Is the weekend free?"},
         {"role": "assistant", "content": "Which weekend?"},
@@ -196,7 +199,8 @@ def test_chat_reply_and_request_shape(client, fake):
 def test_reply_without_suggestion(client, fake):
     fake.queue.append(chat_json("Sabarmati Ashram and Kankaria Lake are great with kids."))
     r = client.post(CHAT, json=conversation("What can kids do nearby?"))
-    assert r.json() == {"reply": "Sabarmati Ashram and Kankaria Lake are great with kids.", "suggestion": None}
+    assert r.json()["reply"] == "Sabarmati Ashram and Kankaria Lake are great with kids."
+    assert r.json()["suggestion"] is None
 
 
 def test_reply_markdown_is_cleaned(client, fake):
@@ -238,7 +242,7 @@ def test_refusal_gets_a_friendly_reply(client, fake):
     fake.queue.append(fake_response(stop_reason="refusal"))
     r = client.post(CHAT, json=conversation("Something odd"))
     assert r.status_code == 200
-    assert r.json() == {"reply": assistant.REFUSAL_REPLY, "suggestion": None}
+    assert r.json()["reply"] == assistant.REFUSAL_REPLY and r.json()["suggestion"] is None
 
 
 def test_cut_short_answer_is_an_error(client, fake):
@@ -344,7 +348,7 @@ def test_chat_language_goes_in_the_volatile_prompt_only(client, fake, lang, word
 def test_chat_fixed_replies_follow_the_language(client, fake):
     fake.queue += [fake_response(stop_reason="refusal"), chat_json("Try these", d(-1), d(1))]
     r = client.post(CHAT, json={**conversation("Something odd"), "lang": "gu"})
-    assert r.json() == {"reply": assistant.REFUSAL_REPLIES["gu"], "suggestion": None}
+    assert r.json()["reply"] == assistant.REFUSAL_REPLIES["gu"] and r.json()["suggestion"] is None
     r = client.post(CHAT, json={**conversation("Dates?"), "lang": "hi"})
     assert r.json()["reply"] == f"Try these\n\n{assistant.UNCONFIRMED_DATES_NOTES['hi']}"
 

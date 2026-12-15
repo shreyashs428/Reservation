@@ -105,7 +105,9 @@ Why it is built this way:
    - **Or use an API key.** Create one at https://platform.claude.com/keys/api-keys and add `ANTHROPIC_API_KEY=...` to `backend/.env`. The assistant switches on by itself. The live website needs a key in any case, set in the hosting dashboard. Never commit the key.
    - **If you use Claude Code on this laptop:** when it warns that its own `/login` is about to expire or has ended, run `/login` before going on. Otherwise Claude Code may switch to the `ant` sign-in without asking, which sends the conversation so far to the Console organization and bills it.
 2. **Fill in the facts.** Edit `backend/app/data/property.md` with real details: check-in and check-out times, how many guests fit, house rules and what to bring. The assistant can only share what is written there.
-3. **Restart the server.** The **Ask** button appears, and **Polish with AI** shows up under the rejection reason box.
+3. **Restart the server.** The **Ask** chat switches from quick offline answers to Claude, which checks the live calendar with its own tools before it answers, and **Polish with AI** shows up under the rejection reason box.
+
+Without a key the **Ask** button still works: a built-in helper answers common questions (free dates, free weekends, a specific stay, how booking works, places nearby) from the live calendar, in English. Set `AI_ASSISTANT=off` to hide the chat completely.
 
 ### What it costs
 

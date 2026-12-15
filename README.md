@@ -56,6 +56,7 @@ docker run -p 8000:8000 -v vrindavan-data:/data --env-file backend/.env vrindava
    - `OWNER_EMAIL`: `chintankatira@gmail.com` for launch, `ashutoshtamrakar57@gmail.com` after
    - `ADMIN_PASSWORD`: a long random string
    - `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER`, `SMTP_PASSWORD` (a Gmail app password), `MAIL_FROM`
+   - Optional, for the AI chat: `ANTHROPIC_API_KEY` (from the Claude Console). Without it the chat answers with the built-in offline helper. See [Turn it on](docs/FEATURE_IDEAS.md#turn-it-on).
 
 ## Pages
 

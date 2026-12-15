@@ -1,6 +1,8 @@
 """AI assistant endpoints: the guest chat and the owner's "polish my reason" helper.
 
-Every endpoint answers 503 AI_DISABLED until the assistant is enabled (see config.py).
+The chat answers with Claude when credentials are set and with the offline helper
+(basic_concierge.py) otherwise; AI_ASSISTANT=off switches it off (503 AI_DISABLED).
+The polish endpoints need Claude and answer 503 AI_DISABLED without it.
 """
 
 from datetime import date
@@ -12,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import assistant as ai
+from .. import basic_concierge
 from ..config import settings
 from ..db import get_db
 from ..decisions import ensure_pending
@@ -27,8 +30,13 @@ def require_assistant() -> None:
         raise AppError(503, "AI_DISABLED", "The assistant is switched off.")
 
 
-# The router-level dependency runs before body validation, so a disabled assistant always answers 503.
-router = APIRouter(tags=["assistant"], dependencies=[Depends(require_assistant)])
+def require_chat() -> None:
+    if settings.chat_mode == "off":
+        raise AppError(503, "AI_DISABLED", "The assistant is switched off.")
+
+
+# Route-level dependencies run before body validation, so a disabled assistant always answers 503.
+router = APIRouter(tags=["assistant"])
 
 
 # ---------- Models ----------
@@ -71,6 +79,9 @@ class Suggestion(BaseModel):
 class ChatOut(BaseModel):
     reply: str
     suggestion: Suggestion | None = None
+    steps: list[str] = []  # what the assistant looked up on the way, e.g. "Checked Sat 19 Dec to Mon 21 Dec"
+    comments: str | None = None  # a draft for the comments box of the request form
+    mode: Literal["ai", "basic"] = "ai"
 
 
 class PolishIn(BaseModel):
@@ -92,11 +103,17 @@ class PolishOut(BaseModel):
 # ---------- Guest chat ----------
 
 
-@router.post("/assistant/chat", response_model=ChatOut)
+@router.post("/assistant/chat", response_model=ChatOut, dependencies=[Depends(require_chat)])
 @limiter.limit(lambda: settings.assistant_rate_limit)
 def chat(request: Request, payload: ChatIn, db: Session = Depends(get_db)):
-    answer = ai.chat(db, [{"role": m.role, "content": m.content} for m in payload.messages], lang=payload.lang)
-    return ChatOut(reply=answer.reply, suggestion=answer.suggestion)
+    messages = [{"role": m.role, "content": m.content} for m in payload.messages]
+    if settings.chat_mode == "basic":
+        answer = basic_concierge.chat(db, messages)
+    else:
+        answer = ai.chat(db, messages, lang=payload.lang)
+    return ChatOut(
+        reply=answer.reply, suggestion=answer.suggestion, steps=answer.steps, comments=answer.comments, mode=answer.mode
+    )
 
 
 # ---------- Owner: polish a rejection reason ----------
@@ -109,7 +126,7 @@ def _polish(db: Session, booking: Booking, reason: str) -> PolishOut:
     return PolishOut(text=ai.polish_reason(reason, check_in, check_out))
 
 
-@router.post("/review/{token}/polish-reason", response_model=PolishOut)
+@router.post("/review/{token}/polish-reason", response_model=PolishOut, dependencies=[Depends(require_assistant)])
 @limiter.limit("60/hour")
 def polish_from_review(request: Request, token: str, payload: PolishIn, db: Session = Depends(get_db)):
     booking = find_by_token(db, token)
@@ -121,7 +138,7 @@ def polish_from_review(request: Request, token: str, payload: PolishIn, db: Sess
 @router.post(
     "/admin/bookings/{reference}/polish-reason",
     response_model=PolishOut,
-    dependencies=[Depends(require_admin)],
+    dependencies=[Depends(require_assistant), Depends(require_admin)],
 )
 @limiter.limit("60/hour")
 def polish_from_admin(request: Request, reference: str, payload: PolishIn, db: Session = Depends(get_db)):

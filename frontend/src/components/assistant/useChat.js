@@ -29,7 +29,15 @@ function load() {
     const clean = raw.filter((m) => (m?.role === 'user' || m?.role === 'assistant') && typeof m.content === 'string' && m.content)
     // A failed send from an earlier page view can't be retried meaningfully: drop it.
     while (clean.length && clean[clean.length - 1].role === 'user') clean.pop()
-    return cap(clean.map(({ role, content, suggestion }) => ({ role, content, suggestion: suggestion || null })))
+    return cap(
+      clean.map(({ role, content, suggestion, steps, comments }) => ({
+        role,
+        content,
+        suggestion: suggestion || null,
+        steps: Array.isArray(steps) ? steps.filter((s) => typeof s === 'string').slice(0, 8) : [],
+        comments: typeof comments === 'string' ? comments : null,
+      })),
+    )
   } catch {
     return []
   }
@@ -37,7 +45,7 @@ function load() {
 
 function save(list) {
   try {
-    const keep = list.filter((m) => !m.failed).map(({ role, content, suggestion }) => ({ role, content, suggestion }))
+    const keep = list.filter((m) => !m.failed).map(({ role, content, suggestion, steps, comments }) => ({ role, content, suggestion, steps, comments }))
     if (keep.length) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(cap(keep)))
     else sessionStorage.removeItem(STORAGE_KEY)
   } catch {
@@ -82,7 +90,13 @@ export function useChat() {
       setMessages((prev) =>
         cap([
           ...prev.map((m) => (m.failed ? { ...m, failed: false } : m)),
-          withId({ role: 'assistant', content: res.reply, suggestion: res.suggestion || null }),
+          withId({
+            role: 'assistant',
+            content: res.reply,
+            suggestion: res.suggestion || null,
+            steps: res.steps || [],
+            comments: res.comments || null,
+          }),
         ]),
       )
     } catch (err) {

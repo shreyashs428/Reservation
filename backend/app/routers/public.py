@@ -30,6 +30,7 @@ def get_config():
         advance_days=settings.advance_days,
         today=today(),
         assistant_enabled=settings.assistant_enabled,
+        chat_mode=settings.chat_mode,
     )
 
 

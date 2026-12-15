@@ -1,10 +1,12 @@
 /** Interface text for the guest chat assistant. Starter questions are sent to the assistant as typed. */
 export const CHAT_STRINGS = {
   en: {
+    note_for_form: 'Note for the form:',
     launcher: 'Ask',
     launcher_label: 'Ask about {name}',
     title: 'Ask about {name}',
     note: 'AI · may be wrong. The owner confirms every booking.',
+    note_basic: 'Quick answers from the live calendar. The owner confirms every booking.',
     new_chat: 'New chat',
     close: 'Close assistant',
     greeting:
@@ -38,10 +40,12 @@ export const CHAT_STRINGS = {
     err_generic: 'Something went wrong. Please try again.',
   },
   hi: {
+    note_for_form: 'फ़ॉर्म के लिए नोट:',
     launcher: 'पूछें',
     launcher_label: '{name} के बारे में पूछें',
     title: '{name} के बारे में पूछें',
     note: 'AI · गलती हो सकती है। हर बुकिंग मालिक ख़ुद पक्की करते हैं।',
+    note_basic: 'लाइव कैलेंडर से जवाब (अंग्रेज़ी में)। हर बुकिंग मालिक ख़ुद पक्की करते हैं।',
     new_chat: 'नई चैट',
     close: 'असिस्टेंट बंद करें',
     greeting:
@@ -75,10 +79,12 @@ export const CHAT_STRINGS = {
     err_generic: 'कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।',
   },
   gu: {
+    note_for_form: 'ફોર્મ માટે નોંધ:',
     launcher: 'પૂછો',
     launcher_label: '{name} વિશે પૂછો',
     title: '{name} વિશે પૂછો',
     note: 'AI · ભૂલ થઈ શકે છે. દરેક બુકિંગ માલિક જાતે પાકું કરે છે.',
+    note_basic: 'લાઇવ કેલેન્ડરમાંથી જવાબ (અંગ્રેજીમાં). દરેક બુકિંગ માલિક જાતે પાકું કરે છે.',
     new_chat: 'નવી ચૅટ',
     close: 'આસિસ્ટન્ટ બંધ કરો',
     greeting:

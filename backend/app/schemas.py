@@ -16,6 +16,7 @@ class ConfigOut(BaseModel):
     advance_days: int
     today: date
     assistant_enabled: bool = False
+    chat_mode: str = "off"  # "ai" | "basic" | "off"
 
 
 class AttractionOut(BaseModel):

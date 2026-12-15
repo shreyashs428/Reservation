@@ -1,6 +1,7 @@
 /*
   Guest assistant ("Ask about 74, Vrindavan") chat widget.
-  Renders nothing unless /api/config reports assistant_enabled: true.
+  Shown whenever /api/config reports a chat_mode other than "off": "ai" answers with
+  Claude and its calendar tools, "basic" with the offline helper when no API key is set.
 
   The "Ask 74, Vrindavan" button in the header (AskButton below) opens the chat
   panel (components/assistant/ChatPanel.jsx) through a window event; the
@@ -12,6 +13,7 @@ import { Sparkles } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLang, useT } from '../lib/i18n'
+import { PREFILL_EVENT, PREFILL_KEY } from '../lib/prefill'
 import { useConfig } from '../lib/useConfig'
 import { ChatPanel } from './assistant/ChatPanel'
 import { CHAT_STRINGS } from './assistant/strings'
@@ -20,12 +22,16 @@ import { useChat } from './assistant/useChat'
 const DESKTOP = '(min-width: 768px)'
 const OPEN_EVENT = 'vrindavan:ask'
 
+/** True when the guest chat can answer (Claude or the offline helper). */
+export const chatAvailable = (config) =>
+  config?.chat_mode ? config.chat_mode !== 'off' : Boolean(config?.assistant_enabled)
+
 /** Header button in the demo's style. Hidden when the assistant is off. */
 export function AskButton() {
   const { config } = useConfig()
   const t = useT(CHAT_STRINGS)
   const { lang } = useLang()
-  if (!config?.assistant_enabled) return null
+  if (!chatAvailable(config)) return null
   const name = config.property_name || '74, Vrindavan'
   return (
     <button
@@ -57,7 +63,7 @@ function useIsDesktop() {
 
 export default function Concierge() {
   const { config } = useConfig()
-  if (!config?.assistant_enabled) return null
+  if (!chatAvailable(config)) return null
   return <ConciergeWidget config={config} />
 }
 
@@ -102,8 +108,17 @@ function ConciergeWidget({ config }) {
     }
   }, [open, isDesktop])
 
-  const applyDates = ({ check_in, check_out }) => {
+  const applyDates = ({ check_in, check_out, comments }) => {
     close(false)
+    // The note for the comments box travels through sessionStorage, never the URL.
+    if (comments) {
+      try {
+        sessionStorage.setItem(PREFILL_KEY, JSON.stringify({ comments }))
+      } catch {
+        /* storage blocked: the dates still go through */
+      }
+      setTimeout(() => window.dispatchEvent(new CustomEvent(PREFILL_EVENT)), 400)
+    }
     navigate(`/?in=${check_in}&out=${check_out}#book`)
   }
 
