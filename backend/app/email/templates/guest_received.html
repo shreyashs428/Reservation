@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_details.html" import details with context %}
+{% block title %}Booking request received{% endblock %}
+{% block preheader %}Request {{ b.reference }} for {{ b.check_in|nice_date }} is with the owner. We'll email you once it's reviewed.{% endblock %}
+{% block body %}
+<p style="margin:0 0 6px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;color:#6e6653;">Request received</p>
+<h1 style="margin:0 0 10px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:22px;line-height:30px;font-weight:600;color:#22201a;">Namaste {{ b.guest_name }},</h1>
+<p style="margin:0;color:#524c3e;">We've received your request to stay at {{ property_name }}. The owner will review it and you'll get another email as soon as it's confirmed.</p>
+{{ details(b) }}
+<p style="margin:0;font-size:13px;line-height:20px;color:#6e6653;">Keep your reference handy if you need to get in touch. Your dates are held while the owner reviews the request.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 0;">
+  <tr><td style="border-top:1px solid #e9e4d6;padding:16px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#524c3e;">
+    Plans changed? <a href="{{ site_url }}my-booking?ref={{ b.reference|urlencode }}" target="_blank" style="color:#245238;font-weight:600;text-decoration:underline;">Manage or cancel your booking</a>
+  </td></tr>
+</table>
+{% endblock %}
+{% block footer_note %}<br>You're receiving this because you requested a stay.{% endblock %}

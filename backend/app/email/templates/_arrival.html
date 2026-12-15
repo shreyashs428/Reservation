@@ -1,0 +1,26 @@
+{#- Arrival guide block for the confirmation email. Shows only what the owner filled in. -#}
+{%- set font = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" -%}
+{% if guide.items or guide.house_rules or guide.contacts %}
+<h2 style="margin:8px 0 4px;font-family:{{ font }};font-size:17px;line-height:24px;font-weight:600;color:#22201a;">Arrival guide</h2>
+<p style="margin:0 0 4px;font-size:13px;line-height:20px;color:#6e6653;">Everything you need for the day you arrive.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:12px 0 24px;border:1px solid #e9e4d6;border-radius:10px;border-collapse:separate;">
+  {% for label, value, is_link in guide["items"] %}
+  <tr>
+    <td valign="top" width="104" style="width:104px;padding:11px 8px 11px 14px;{% if not loop.first %}border-top:1px solid #e9e4d6;{% endif %}font-family:{{ font }};font-size:13px;line-height:20px;color:#6e6653;">{{ label }}</td>
+    <td valign="top" style="padding:11px 14px 11px 0;{% if not loop.first %}border-top:1px solid #e9e4d6;{% endif %}font-family:{{ font }};font-size:14px;line-height:20px;color:#22201a;white-space:pre-line;">{% if is_link %}<a href="{{ value }}" style="color:#245238;text-decoration:underline;font-weight:600;">Open the map pin</a>{% else %}{{ value }}{% endif %}</td>
+  </tr>
+  {% endfor %}
+  {% if guide.house_rules %}
+  <tr>
+    <td valign="top" width="104" style="width:104px;padding:11px 8px 11px 14px;{% if guide["items"] %}border-top:1px solid #e9e4d6;{% endif %}font-family:{{ font }};font-size:13px;line-height:20px;color:#6e6653;">House rules</td>
+    <td valign="top" style="padding:11px 14px 11px 0;{% if guide["items"] %}border-top:1px solid #e9e4d6;{% endif %}font-family:{{ font }};font-size:14px;line-height:22px;color:#22201a;">{% for r in guide.house_rules %}&bull;&nbsp;{{ r }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+  </tr>
+  {% endif %}
+  {% if guide.contacts %}
+  <tr>
+    <td valign="top" width="104" style="width:104px;padding:11px 8px 11px 14px;{% if guide["items"] or guide.house_rules %}border-top:1px solid #e9e4d6;{% endif %}font-family:{{ font }};font-size:13px;line-height:20px;color:#6e6653;">Phone numbers</td>
+    <td valign="top" style="padding:11px 14px 11px 0;{% if guide["items"] or guide.house_rules %}border-top:1px solid #e9e4d6;{% endif %}font-family:{{ font }};font-size:14px;line-height:22px;color:#22201a;">{% for c in guide.contacts %}{{ c.label }}: <a href="tel:{{ c.phone|replace(" ", "") }}" style="color:#245238;text-decoration:underline;font-weight:600;">{{ c.phone }}</a>{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+  </tr>
+  {% endif %}
+</table>
+{% endif %}

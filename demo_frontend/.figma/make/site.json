@@ -1,0 +1,10 @@
+{
+  "description": "Lets family and friends request farmhouse stays near Ahmedabad, explore nearby attractions, and get booking updates while owners manage requests and blocked dates.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

@@ -1,0 +1,17 @@
+DAILY SUMMARY - {{ property_name }} - {{ day|nice_date }}
+{% if pending %}
+WAITING FOR YOUR DECISION ({{ pending|length }})
+{% for b in pending %}- {{ b.guest_name }} ({{ b.reference }}): {{ b.check_in|nice_date }} to {{ b.check_out|nice_date }}{% if b.check_in == day %} [arrives today]{% endif %}
+{% endfor %}{% endif %}{% if departing %}
+CHECKING OUT TODAY
+{% for b in departing %}- {{ b.guest_name }} ({{ b.reference }})
+{% endfor %}{% endif %}{% if upcoming %}
+CONFIRMED STAYS IN THE NEXT 7 DAYS
+{% for b in upcoming %}- {{ b.guest_name }} ({{ b.reference }}): {{ b.check_in|nice_date }} to {{ b.check_out|nice_date }}{% if b.check_in == day %} [arrives today]{% endif %}
+{% endfor %}{% endif %}{% if blocks %}
+KEPT FOR THE FAMILY
+{% for k in blocks %}- {{ k.start_date|nice_date }} to {{ k.end_date|nice_date }}{% if k.note %} ({{ k.note }}){% endif %}
+{% endfor %}{% endif %}
+Owner area: {{ admin_url }}
+--
+{{ property_name }} - Farmhouse near Ahmedabad

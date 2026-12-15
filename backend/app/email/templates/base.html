@@ -1,0 +1,63 @@
+{%- set font = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" -%}
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>{% block title %}{{ property_name }}{% endblock %}</title>
+<style>
+  @media only screen and (max-width:480px) {
+    .outer { padding:16px 8px 20px !important; }
+    .px { padding-left:20px !important; padding-right:20px !important; }
+  }
+</style>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+</head>
+<body style="margin:0;padding:0;width:100%;background-color:#faf8f3;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+  <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;color:#faf8f3;">{% block preheader %}{% endblock %}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#faf8f3" style="background-color:#faf8f3;">
+    <tr>
+      <td class="outer" align="center" style="padding:32px 12px 24px;">
+        <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td><![endif]-->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;margin:0 auto;">
+          <!-- Card -->
+          <tr>
+            <td bgcolor="#ffffff" style="background-color:#ffffff;border:1px solid #e9e4d6;border-radius:12px;overflow:hidden;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr><td height="3" bgcolor="#f6a62a" style="height:3px;line-height:3px;font-size:0;background-color:#f6a62a;border-radius:12px 12px 0 0;">&nbsp;</td></tr>
+                <!-- Header -->
+                <tr>
+                  <td class="px" style="padding:24px 32px 20px;border-bottom:1px solid #e9e4d6;font-family:{{ font }};">
+                    <a href="{{ site_url }}" style="text-decoration:none;color:#22201a;">
+                      <span style="font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:28px;color:#22201a;letter-spacing:-0.2px;">{{ property_name }}</span>
+                    </a>
+                    <div style="font-family:{{ font }};font-size:13px;line-height:20px;color:#6e6653;margin-top:2px;">Farmhouse near Ahmedabad</div>
+                  </td>
+                </tr>
+                <!-- Body -->
+                <tr>
+                  <td class="px" style="padding:28px 32px 32px;font-family:{{ font }};font-size:15px;line-height:24px;color:#22201a;">
+                    {% block body %}{% endblock %}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <!-- Footer -->
+          <tr>
+            <td align="center" style="padding:20px 24px 0;font-family:{{ font }};font-size:12px;line-height:18px;color:#6e6653;">
+              <strong style="color:#524c3e;font-weight:600;">{{ property_name }}</strong> &middot; Farmhouse near Ahmedabad<br>
+              A family farmhouse, shared with the people we love.{% block footer_note %}{% endblock %}
+            </td>
+          </tr>
+        </table>
+        <!--[if mso]></td></tr></table><![endif]-->
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

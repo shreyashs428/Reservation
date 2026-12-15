@@ -1,0 +1,215 @@
+import re
+from datetime import timedelta
+
+from app.email import sender
+from app.rules import today
+
+from .conftest import ADMIN
+
+
+def d(offset: int) -> str:
+    return (today() + timedelta(days=offset)).isoformat()
+
+
+def book(client, ci: int, nights: int = 1, **over):
+    body = {
+        "name": "Asha Patel",
+        "email": "asha@example.com",
+        "phone": "98765 43210",
+        "comments": "4 people: Asha, Ravi, Meera, Dev",
+        "check_in": d(ci),
+        "check_out": d(ci + nights),
+    }
+    body.update(over)
+    return client.post("/api/bookings", json=body)
+
+
+def owner_token() -> str:
+    owner_mail = next(m for m in sender.outbox if m["To"] == "chintankatira@gmail.com")
+    text = owner_mail.get_body(preferencelist=("plain",)).get_content()
+    return re.search(r"/review/([A-Za-z0-9_\-]+)\?action=approve", text).group(1)
+
+
+def statuses(client):
+    r = client.get("/api/availability")
+    return {n["date"]: n["status"] for n in r.json()["nights"]}
+
+
+def test_config(client):
+    r = client.get("/api/config").json()
+    assert r["max_nights"] == 2 and r["advance_days"] == 90
+    assert r["property_city"] == "Ahmedabad"
+    assert r["assistant_enabled"] is False
+
+
+def test_attractions_are_valid_and_near_ahmedabad(client):
+    places = client.get("/api/attractions").json()
+    assert len(places) >= 20
+    assert len({p["id"] for p in places}) == len(places)
+    categories = {"heritage", "spiritual", "nature", "family", "food", "daytrip"}
+    for p in places:
+        # Everything listed is in Gujarat, within a long day trip of Ahmedabad.
+        assert 20.0 < p["lat"] < 24.8 and 68.0 < p["lng"] < 74.6, p["id"]
+        assert abs(p["lat"] - 23.0225) < 2.5 and abs(p["lng"] - 72.5714) < 2.5, p["id"]
+        assert p["category"] in categories, p["id"]
+        assert set(p["good_for"]) <= {"kids", "elders"}, p["id"]
+        assert p["name"] and p["area"] and p["summary"] and p["time_needed"], p["id"]
+        # No prices or clock times: these change and are not verified.
+        text = " ".join(filter(None, [p["summary"], p["tip"], p["best_time"]]))
+        assert not re.search(r"₹|\bRs\b|\d\s?(am|pm)\b", text, re.I), p["id"]
+    # Every category has something in it.
+    assert {p["category"] for p in places} == categories
+
+
+def test_create_booking_holds_nights_and_sends_two_emails(client):
+    r = book(client, 3, 2)
+    assert r.status_code == 201, r.text
+    assert r.json()["reference"].startswith("VR-")
+    assert statuses(client) == {d(3): "pending", d(4): "pending"}
+    assert sorted(m["To"] for m in sender.outbox) == ["asha@example.com", "chintankatira@gmail.com"]
+
+
+def test_phone_normalised_and_validated(client):
+    assert book(client, 3, phone="+91 98765-43210").status_code == 201
+    r = book(client, 10, phone="12345")
+    assert r.status_code == 422 and r.json()["code"] == "VALIDATION"
+    assert "phone" in r.json()["fields"]
+
+
+def test_rule_errors(client):
+    assert book(client, 3, 3).json()["code"] == "MAX_NIGHTS"
+    assert book(client, 91, 1).json()["code"] == "TOO_FAR"
+    assert book(client, -1, 1).json()["code"] == "PAST_DATE"
+
+
+def test_overlap_refused_back_to_back_allowed(client):
+    assert book(client, 5, 2).status_code == 201
+    r = book(client, 6, 1, email="other@example.com", phone="9123456789")
+    assert r.status_code == 409 and r.json()["code"] == "DATES_TAKEN"
+    assert book(client, 7, 1, email="other@example.com", phone="9123456789").status_code == 201
+
+
+def test_back_to_back_same_guest_warns_owner(client):
+    book(client, 5, 2)
+    sender.outbox.clear()
+    assert book(client, 7, 2).status_code == 201
+    owner_mail = next(m for m in sender.outbox if m["To"] == "chintankatira@gmail.com")
+    assert "back-to-back" in owner_mail["Subject"].lower()
+    review = client.get(f"/api/review/{owner_token()}").json()
+    assert len(review["adjacent"]) == 1
+
+
+def test_same_day_flagged(client):
+    book(client, 0, 1)
+    owner_mail = next(m for m in sender.outbox if m["To"] == "chintankatira@gmail.com")
+    assert "Arriving today" in owner_mail["Subject"]
+
+
+def test_honeypot_stores_nothing(client):
+    r = book(client, 3, 1, website="http://spam")
+    assert r.status_code == 201
+    assert statuses(client) == {}
+    assert sender.outbox == []
+
+
+def test_approve_flow(client):
+    book(client, 3, 2)
+    token = owner_token()
+    r = client.get(f"/api/review/{token}")
+    assert r.status_code == 200 and r.json()["status"] == "PENDING"
+    sender.outbox.clear()
+    assert client.post(f"/api/review/{token}/approve").json()["status"] == "APPROVED"
+    assert statuses(client) == {d(3): "booked", d(4): "booked"}
+    assert sender.outbox[0]["To"] == "asha@example.com"
+    assert "confirmed" in sender.outbox[0]["Subject"]
+    r = client.post(f"/api/review/{token}/approve")
+    assert r.status_code == 409 and r.json()["status"] == "APPROVED"
+
+
+def test_reject_flow_requires_reason_and_frees_dates(client):
+    book(client, 3, 2)
+    token = owner_token()
+    assert client.post(f"/api/review/{token}/reject", json={"reason": ""}).status_code == 422
+    sender.outbox.clear()
+    r = client.post(f"/api/review/{token}/reject", json={"reason": "Family is using the house that weekend"})
+    assert r.json()["status"] == "REJECTED"
+    assert statuses(client) == {}
+    body = sender.outbox[0].get_body(preferencelist=("plain",)).get_content()
+    assert "Family is using the house that weekend" in body
+    assert client.post(f"/api/review/{token}/approve").status_code == 409
+
+
+def test_unknown_token(client):
+    assert client.get("/api/review/nope").status_code == 404
+
+
+def test_admin_requires_key(client):
+    assert client.get("/api/admin/blocks").status_code == 401
+    assert client.get("/api/admin/blocks", headers={"X-Admin-Key": "wrong"}).status_code == 401
+    assert client.post("/api/admin/login", headers=ADMIN).status_code == 204
+
+
+def test_admin_block_lifecycle(client):
+    r = client.post("/api/admin/blocks", headers=ADMIN, json={"start_date": d(120), "end_date": d(130), "note": "Diwali"})
+    assert r.status_code == 201, r.text
+    block_id = r.json()["id"]
+    s = client.get("/api/availability", params={"start": d(0), "end": d(200)}).json()["nights"]
+    assert len(s) == 10 and all(n["status"] == "booked" for n in s)
+    # guests can't book into a block
+    assert client.get("/api/admin/blocks", headers=ADMIN).json()[0]["note"] == "Diwali"
+    assert client.delete(f"/api/admin/blocks/{block_id}", headers=ADMIN).status_code == 204
+    assert client.get("/api/availability", params={"start": d(0), "end": d(200)}).json()["nights"] == []
+
+
+def test_block_over_booking_lists_conflicts(client):
+    book(client, 5, 2)
+    r = client.post("/api/admin/blocks", headers=ADMIN, json={"start_date": d(4), "end_date": d(8)})
+    assert r.status_code == 409
+    assert r.json()["conflicts"][0]["guest_name"] == "Asha Patel"
+
+
+def test_guest_cannot_book_blocked_night(client):
+    client.post("/api/admin/blocks", headers=ADMIN, json={"start_date": d(5), "end_date": d(6)})
+    assert book(client, 5, 1).status_code == 409
+
+
+def test_admin_upcoming_bookings(client):
+    book(client, 5, 1)
+    rows = client.get("/api/admin/bookings", headers=ADMIN).json()
+    assert rows[0]["status"] == "PENDING" and rows[0]["guest_name"] == "Asha Patel"
+
+
+def test_admin_approve_from_owner_area(client):
+    ref = book(client, 5, 2).json()["reference"]
+    token = owner_token()
+    assert client.post(f"/api/admin/bookings/{ref}/approve").status_code == 401
+    sender.outbox.clear()
+    r = client.post(f"/api/admin/bookings/{ref}/approve", headers=ADMIN)
+    assert r.status_code == 200 and r.json()["status"] == "APPROVED"
+    assert statuses(client) == {d(5): "booked", d(6): "booked"}
+    assert "confirmed" in sender.outbox[0]["Subject"]
+    # the email link now reports the decision instead of acting again
+    assert client.post(f"/api/review/{token}/approve").status_code == 409
+    assert client.post(f"/api/admin/bookings/{ref}/approve", headers=ADMIN).status_code == 409
+
+
+def test_admin_reject_from_owner_area(client):
+    ref = book(client, 5, 2).json()["reference"]
+    assert client.post(f"/api/admin/bookings/{ref}/reject", headers=ADMIN, json={"reason": "no"}).status_code == 422
+    sender.outbox.clear()
+    r = client.post(f"/api/admin/bookings/{ref}/reject", headers=ADMIN, json={"reason": "House under repair"})
+    assert r.json()["status"] == "REJECTED"
+    assert statuses(client) == {}
+    assert "House under repair" in sender.outbox[0].get_body(preferencelist=("plain",)).get_content()
+
+
+def test_admin_unknown_reference(client):
+    assert client.post("/api/admin/bookings/VR-NOPE1/approve", headers=ADMIN).status_code == 404
+
+
+def test_admin_list_flags_back_to_back_and_today(client):
+    book(client, 0, 1)
+    book(client, 1, 2)
+    rows = client.get("/api/admin/bookings", headers=ADMIN).json()
+    assert rows[0]["arriving_today"] is True
+    assert rows[0]["back_to_back"] == [rows[1]["reference"]]

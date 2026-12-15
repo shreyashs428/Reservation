@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_details.html" import details with context %}
+{% block title %}{{ "Confirmed stay cancelled" if was_confirmed else "Request withdrawn" }}: {{ b.guest_name }}{% endblock %}
+{% block preheader %}{% if was_confirmed %}{{ b.guest_name }} cancelled a confirmed stay. {{ b.check_in|nice_date }} to {{ b.check_out|nice_date }} is free again.{% else %}{{ b.guest_name }} withdrew their request. No action needed.{% endif %}{% endblock %}
+{% block body %}
+<p style="margin:0 0 6px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;color:{{ '#b03d26' if was_confirmed else '#6e6653' }};">{{ "Confirmed stay cancelled" if was_confirmed else "Request withdrawn" }} &middot; {{ b.reference }}</p>
+<h1 style="margin:0 0 10px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:22px;line-height:30px;font-weight:600;color:#22201a;">{{ b.guest_name }} cancelled</h1>
+{% if was_confirmed %}
+<p style="margin:0;color:#524c3e;"><strong style="color:#22201a;font-weight:600;">{{ b.guest_name }}</strong> has cancelled their <strong style="color:#22201a;font-weight:600;">confirmed</strong> stay of {{ b.nights }} {{ nights_word }} from <strong style="color:#22201a;font-weight:600;">{{ b.check_in|nice_date }}</strong> to <strong style="color:#22201a;font-weight:600;">{{ b.check_out|nice_date }}</strong>.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 0;">
+  <tr><td bgcolor="#fff8eb" style="background-color:#fff8eb;border:1px solid #f5dcae;border-radius:8px;padding:12px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:21px;color:#9c4f0e;"><strong style="font-weight:600;">These dates are free again.</strong> If you had planned around this stay, nobody is coming now, and other guests can request these nights.</td></tr>
+</table>
+{% else %}
+<p style="margin:0;color:#524c3e;"><strong style="color:#22201a;font-weight:600;">{{ b.guest_name }}</strong> has withdrawn their request for {{ b.nights }} {{ nights_word }} from <strong style="color:#22201a;font-weight:600;">{{ b.check_in|nice_date }}</strong> to <strong style="color:#22201a;font-weight:600;">{{ b.check_out|nice_date }}</strong>. You don't need to approve or reject it, and the dates are free again.</p>
+{% endif %}
+{% if b.cancel_reason %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 0;">
+  <tr><td bgcolor="#faf8f3" style="background-color:#faf8f3;border:1px solid #e9e4d6;border-left:3px solid #b8ae95;border-radius:8px;padding:12px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:21px;color:#22201a;white-space:pre-line;"><span style="display:block;font-size:12px;line-height:18px;color:#6e6653;margin-bottom:2px;">Note from the guest</span>{{ b.cancel_reason }}</td></tr>
+</table>
+{% endif %}
+{{ details(b, guest=True) }}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0;">
+  <tr><td style="border-top:1px solid #e9e4d6;padding:16px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#524c3e;">
+    See what's coming up: <a href="{{ admin_url }}" target="_blank" style="color:#245238;font-weight:600;text-decoration:underline;">Open the owner area</a>
+  </td></tr>
+</table>
+{% endblock %}
+{% block footer_note %}<br>Sent to the owner when a guest cancels.{% endblock %}

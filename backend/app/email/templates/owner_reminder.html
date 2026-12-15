@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{%- macro brow(b, note, first=False) -%}
+<tr><td style="padding:12px 14px;{% if not first %}border-top:1px solid #e9e4d6;{% endif %}font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;color:#22201a;">
+<strong style="font-weight:600;">{{ b.guest_name }}</strong> <span style="color:#6e6653;">&middot; {{ b.reference }}</span><br>
+<span style="color:#524c3e;">{{ b.check_in|nice_date }} to {{ b.check_out|nice_date }} &middot; {{ b.nights }} {{ nights_word(b.nights) }}</span>{% if note %}<br><span style="color:#9c4f0e;font-size:13px;">{{ note }}</span>{% endif %}
+</td></tr>
+{%- endmacro -%}
+{% block title %}Requests waiting{% endblock %}
+{% block preheader %}{{ waiting|length }} request{{ "s" if waiting|length != 1 }} waiting more than {{ hours }} hours.{% endblock %}
+{% block body %}
+<p style="margin:0 0 6px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;color:#9c4f0e;">Reminder</p><h1 style="margin:0 0 10px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:22px;line-height:30px;font-weight:600;color:#22201a;">{{ waiting|length }} request{{ "s are" if waiting|length != 1 else " is" }} waiting for you</h1>
+<p style="margin:0 0 18px;color:#524c3e;">These guests asked more than {{ hours }} hours ago and their dates are held until you decide. Approve or reject from your earlier email, or from the owner area.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #e9e4d6;border-radius:10px;border-collapse:separate;">
+{% for b in waiting %}{{ brow(b, "", loop.first) }}{% endfor %}
+</table>
+<div style="height:20px;line-height:20px;font-size:0;">&nbsp;</div>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 4px;"><tr><td bgcolor="#245238" style="border-radius:8px;background-color:#245238;"><a href="{{ admin_url }}" style="display:inline-block;padding:12px 22px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;white-space:nowrap;">Open the owner area</a></td></tr></table>
+{% endblock %}
+{% block footer_note %}<br>You're receiving this because you approve bookings. You get one reminder per request.{% endblock %}

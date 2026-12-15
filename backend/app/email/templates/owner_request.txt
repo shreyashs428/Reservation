@@ -1,0 +1,30 @@
+NEW BOOKING REQUEST - {{ property_name }}
+{% if arriving_today %}
+** ARRIVING TODAY: this guest wants to check in today. **
+{% endif %}{% if adjacent %}
+** BACK-TO-BACK STAY: this guest also has {% for a in adjacent %}{{ a.reference }} ({{ a.check_in|nice_date }} to {{ a.check_out|nice_date }}, {{ a.status|lower }}){% if not loop.last %}, {% endif %}{% endfor %} right next to these dates. Together the stays are longer than the 2-night limit. **
+{% endif %}
+{{ b.guest_name }} has requested a booking for {{ b.nights }} {{ nights_word }} from {{ b.check_in|nice_date }} to {{ b.check_out|nice_date }}.
+{% if glance %}
+AT A GLANCE (summarised by AI from the guest's comments)
+{% for label, value in glance %}  {{ ("" if loop.previtem and loop.previtem[0] == label else label ~ ":").ljust(14) }}{{ value }}
+{% endfor %}{% endif %}
+Reference:  {{ b.reference }}
+Guest:      {{ b.guest_name }}
+Check-in:   {{ b.check_in|nice_date }}
+Check-out:  {{ b.check_out|nice_date }}
+Stay:       {{ b.nights }} {{ nights_word }}
+Email:      {{ b.guest_email }}
+Phone:      {{ b.guest_phone }}
+Comments:   {{ (b.comments or "None")|replace("\n", "\n            ") }}
+
+APPROVE: {{ approve_url }}
+REJECT:  {{ reject_url }}
+
+Each link opens a page where you confirm your choice. Rejecting asks for a short reason, which is sent to the guest.
+
+Need the house for the family? Block dates in the owner area:
+{{ admin_url }}
+
+--
+{{ property_name }} - Farmhouse near Ahmedabad

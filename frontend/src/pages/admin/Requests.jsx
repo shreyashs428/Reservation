@@ -1,0 +1,409 @@
+import { CalendarCheck, CalendarDays, Check, CheckCheck, Inbox, Search, SearchX, X } from 'lucide-react'
+import { useMemo } from 'react'
+import { Alert, Button, Card, EmptyState, Field, IconButton, Kbd, Segmented, Skeleton, StatusPill, cx } from '../../components/ui'
+import { plural } from '../../lib/dates'
+import { ContactLinks, DateRange, DecisionNote, Flags, useMediaQuery } from './parts'
+import { arrivalLabel, clockTime, matchesQuery } from './utils'
+
+const FILTERS = {
+  all: () => true,
+  pending: (b) => b.status === 'PENDING',
+  confirmed: (b) => b.status === 'APPROVED',
+}
+
+export default function Requests({
+  list,
+  loading,
+  todayIso,
+  updatedAt,
+  filter,
+  onFilterChange,
+  query,
+  onQueryChange,
+  searchRef,
+  sticky,
+  decisions,
+  busy,
+  notes,
+  onDismissNote,
+  onApprove,
+  onReject,
+}) {
+  const desktop = useMediaQuery('(min-width: 1024px)')
+
+  const matching = useMemo(() => list.filter((b) => matchesQuery(b, query)), [list, query])
+  // Rows decided in this session stay put until the filter changes, so nothing jumps away under the cursor.
+  const visible = matching.filter((b) => FILTERS[filter](b) || sticky.has(b.reference))
+  const counts = loading
+    ? {}
+    : {
+        all: matching.length,
+        pending: matching.filter(FILTERS.pending).length,
+        confirmed: matching.filter(FILTERS.confirmed).length,
+      }
+
+  const rowProps = { todayIso, decisions, busy, notes, onDismissNote, onApprove, onReject }
+
+  return (
+    <section id="requests" aria-labelledby="requests-title" className="mt-12 scroll-mt-20">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+        <div>
+          <h2 id="requests-title" className="text-lg font-semibold tracking-tight text-ink">
+            Requests
+          </h2>
+          <p className="mt-1 text-sm text-ink-subtle">Upcoming stays, waiting for your reply or already confirmed.</p>
+        </div>
+        {updatedAt && (
+          <p aria-live="polite" className="sr-only text-xs text-ink-subtle sm:not-sr-only">
+            Updated {clockTime(updatedAt)}
+          </p>
+        )}
+      </div>
+
+      <div className="mt-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <Segmented
+          label="Show requests"
+          value={filter}
+          onChange={onFilterChange}
+          options={[
+            { value: 'all', label: 'All', count: counts.all },
+            { value: 'pending', label: 'Pending', count: counts.pending },
+            { value: 'confirmed', label: 'Confirmed', count: counts.confirmed },
+          ]}
+          className="w-full md:w-auto [&_.tabular-nums]:text-ink-subtle [&>button]:flex-1 [&>button]:justify-center max-md:[&>button]:h-9"
+        />
+        <div className="relative w-full md:w-80">
+          <Field
+            ref={searchRef}
+            type="search"
+            icon={Search}
+            aria-label="Search requests by name, email, phone or reference"
+            placeholder="Search name, email, phone or ref"
+            autoComplete="off"
+            spellCheck={false}
+            value={query}
+            onChange={(e) => onQueryChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && query) {
+                e.preventDefault()
+                onQueryChange('')
+              }
+            }}
+            inputClassName="pr-10 [&::-webkit-search-cancel-button]:hidden"
+          />
+          {query ? (
+            <button
+              type="button"
+              onClick={() => {
+                onQueryChange('')
+                searchRef.current?.focus()
+              }}
+              aria-label="Clear search"
+              className="absolute right-0 top-0 grid h-10 w-10 place-items-center rounded-lg text-ink-subtle transition-colors duration-150 hover:text-ink"
+            >
+              <X aria-hidden className="h-4 w-4" />
+            </button>
+          ) : (
+            <span className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 lg:inline-flex">
+              <Kbd>/</Kbd>
+            </span>
+          )}
+        </div>
+      </div>
+
+      <p className="sr-only" aria-live="polite">
+        {loading ? '' : `${plural(visible.length, 'request', 'requests')} shown${query.trim() ? ` for “${query.trim()}”` : ''}.`}
+      </p>
+
+      <div className="mt-4">
+        {loading ? (
+          <RequestsSkeleton desktop={desktop} />
+        ) : visible.length === 0 ? (
+          <Card>
+            <Empty list={list} filter={filter} query={query} onClear={() => onQueryChange('')} />
+          </Card>
+        ) : desktop ? (
+          <Card className="overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <caption className="sr-only">Upcoming booking requests</caption>
+                <thead className="bg-sand-25 text-[13px] text-ink-subtle">
+                  <tr>
+                    <th scope="col" className="w-[36%] py-2.5 pl-5 pr-4 font-medium">
+                      Guest
+                    </th>
+                    <th scope="col" className="px-4 py-2.5 font-medium">
+                      Stay
+                    </th>
+                    <th scope="col" className="px-4 py-2.5 font-medium">
+                      Status
+                    </th>
+                    <th scope="col" className="px-4 py-2.5 font-medium">
+                      Flags
+                    </th>
+                    <th scope="col" className="py-2.5 pl-4 pr-5 text-right font-medium">
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                {visible.map((b) => (
+                  <BookingRow key={b.reference} booking={b} {...rowProps} />
+                ))}
+              </table>
+            </div>
+          </Card>
+        ) : (
+          <ul className="space-y-3">
+            {visible.map((b) => (
+              <BookingCard key={b.reference} booking={b} {...rowProps} />
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function Empty({ list, filter, query, onClear }) {
+  if (list.length === 0) {
+    return (
+      <EmptyState
+        icon={Inbox}
+        title="No upcoming requests"
+        description="New requests show up here as soon as a guest sends one. You also get an email for each."
+      />
+    )
+  }
+  if (query.trim()) {
+    return (
+      <EmptyState
+        icon={SearchX}
+        title={`No matches for “${query.trim()}”`}
+        description="Try a name, email, phone number or a reference like VR-AB234."
+        action={
+          <Button variant="secondary" onClick={onClear}>
+            Clear search
+          </Button>
+        }
+      />
+    )
+  }
+  if (filter === 'pending') {
+    return <EmptyState icon={CheckCheck} title="No pending requests" description="You are all caught up. New requests will appear here." />
+  }
+  return <EmptyState icon={CalendarCheck} title="No confirmed stays yet" description="Requests you approve show up here." />
+}
+
+function Stay({ booking: b, todayIso }) {
+  const when = b.status === 'REJECTED' || b.status === 'CANCELLED' ? null : arrivalLabel(b.check_in, todayIso)
+  return (
+    <>
+      <p className="whitespace-nowrap text-ink">
+        <DateRange from={b.check_in} to={b.check_out} />
+      </p>
+      <p className="mt-0.5 text-[13px] text-ink-subtle">
+        {plural(b.nights, 'night', 'nights')}
+        {when && (
+          <>
+            <span aria-hidden> · </span>
+            <span className="sr-only">, </span>
+            {when}
+          </>
+        )}
+      </p>
+    </>
+  )
+}
+
+function Actions({ booking: b, busy, onApprove, onReject, size }) {
+  const approving = busy === 'approve'
+  return (
+    <>
+      <Button
+        variant="danger-outline"
+        size={size}
+        disabled={!!busy}
+        onClick={() => onReject(b)}
+        aria-label={`Reject request from ${b.guest_name}`}
+      >
+        <X aria-hidden />
+        Reject
+      </Button>
+      <Button size={size} loading={approving} disabled={!!busy} onClick={() => onApprove(b)} aria-label={`Approve request from ${b.guest_name}`}>
+        {!approving && <Check aria-hidden />}
+        Approve
+      </Button>
+    </>
+  )
+}
+
+function RowNote({ id, note, onDismiss }) {
+  return (
+    <div id={id} tabIndex={-1} className="rounded-lg">
+      <Alert
+        tone={note.tone}
+        action={<IconButton label="Dismiss message" icon={X} size="sm" onClick={onDismiss} className="-my-1 -mr-1.5" />}
+      >
+        {note.text}
+      </Alert>
+    </div>
+  )
+}
+
+function BookingRow({ booking: b, todayIso, decisions, busy, notes, onDismissNote, onApprove, onReject }) {
+  const pending = b.status === 'PENDING'
+  const note = notes[b.reference]
+  return (
+    <tbody className={cx('border-t border-line', pending && 'bg-marigold-50/40', (b.status === 'REJECTED' || b.status === 'CANCELLED') && 'bg-sand-25')}>
+      <tr className="align-top">
+        <th scope="row" className="relative py-4 pl-5 pr-4 text-left font-normal">
+          {pending && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-marigold-400" />}
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span className="font-medium text-ink">{b.guest_name}</span>
+            <span className="font-mono text-xs text-ink-subtle">{b.reference}</span>
+          </p>
+          <ContactLinks booking={b} className="mt-0.5" />
+          {b.comments && (
+            <p className="mt-2 line-clamp-2 max-w-[52ch] text-[13px] leading-5 text-ink-muted" title={b.comments}>
+              “{b.comments}”
+            </p>
+          )}
+        </th>
+        <td className="px-4 py-4">
+          <Stay booking={b} todayIso={todayIso} />
+        </td>
+        <td className="px-4 py-4">
+          <StatusPill status={b.status} />
+          <DecisionNote booking={b} decision={decisions[b.reference]} className="mt-2 max-w-[24ch]" />
+        </td>
+        <td className="px-4 py-4">
+          <Flags booking={b} todayIso={todayIso} />
+        </td>
+        <td className="py-4 pl-4 pr-5">
+          {pending && (
+            <div className="flex justify-end gap-2">
+              <Actions booking={b} busy={busy[b.reference]} onApprove={onApprove} onReject={onReject} size="sm" />
+            </div>
+          )}
+        </td>
+      </tr>
+      {note && (
+        <tr>
+          <td colSpan={5} className="px-5 pb-4">
+            <RowNote id={`note-${b.reference}`} note={note} onDismiss={() => onDismissNote(b.reference)} />
+          </td>
+        </tr>
+      )}
+    </tbody>
+  )
+}
+
+function BookingCard({ booking: b, todayIso, decisions, busy, notes, onDismissNote, onApprove, onReject }) {
+  const pending = b.status === 'PENDING'
+  const note = notes[b.reference]
+  const titleId = `guest-${b.reference}`
+  return (
+    <li>
+      <article
+        aria-labelledby={titleId}
+        className={cx(
+          'relative overflow-hidden rounded-xl border shadow-xs',
+          pending ? 'border-marigold-200 bg-surface' : b.status === 'REJECTED' || b.status === 'CANCELLED' ? 'border-line bg-sand-25' : 'border-line bg-surface',
+        )}
+      >
+        {pending && <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-marigold-400" />}
+        <div className="p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h3 id={titleId} className="text-[15px] font-semibold leading-6 text-ink">
+                {b.guest_name}
+              </h3>
+              <p className="font-mono text-xs text-ink-subtle">{b.reference}</p>
+            </div>
+            <StatusPill status={b.status} className="mt-0.5 shrink-0" />
+          </div>
+
+          <div className="mt-4 flex items-start gap-2.5 text-sm">
+            <CalendarDays aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-ink-subtle" />
+            <div className="min-w-0">
+              <Stay booking={b} todayIso={todayIso} />
+            </div>
+          </div>
+
+          <Flags booking={b} todayIso={todayIso} className="mt-3" />
+
+          {b.comments && <p className="mt-3 rounded-lg bg-sand-50 px-3 py-2 text-[13px] leading-5 text-ink-muted">“{b.comments}”</p>}
+
+          <ContactLinks booking={b} stacked className="mt-1.5" />
+
+          <DecisionNote booking={b} decision={decisions[b.reference]} className="mt-1" />
+          {note && (
+            <div className="mt-3">
+              <RowNote id={`note-${b.reference}`} note={note} onDismiss={() => onDismissNote(b.reference)} />
+            </div>
+          )}
+        </div>
+
+        {pending && (
+          <div className="grid grid-cols-2 gap-2 border-t border-line bg-sand-25 px-4 py-3 sm:flex sm:justify-end sm:px-5">
+            <Actions booking={b} busy={busy[b.reference]} onApprove={onApprove} onReject={onReject} size="md" />
+          </div>
+        )}
+      </article>
+    </li>
+  )
+}
+
+function RequestsSkeleton({ desktop }) {
+  if (desktop) {
+    return (
+      <Card className="overflow-hidden" aria-busy="true">
+        <span className="sr-only" role="status">
+          Loading requests
+        </span>
+        <div className="h-10 border-b border-line bg-sand-25" />
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="flex items-start gap-6 border-b border-line px-5 py-4 last:border-b-0">
+            <div className="w-[34%] space-y-2">
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="h-3 w-56" />
+            </div>
+            <div className="w-[20%] space-y-2">
+              <Skeleton className="h-4 w-36" />
+              <Skeleton className="h-3 w-20" />
+            </div>
+            <Skeleton className="h-5 w-28" />
+            <div className="ml-auto flex gap-2">
+              <Skeleton className="h-8 w-20" />
+              <Skeleton className="h-8 w-24" />
+            </div>
+          </div>
+        ))}
+      </Card>
+    )
+  }
+  return (
+    <div aria-busy="true">
+      <span className="sr-only" role="status">
+        Loading requests
+      </span>
+      <ul className="space-y-3">
+        {[0, 1, 2].map((i) => (
+          <li key={i}>
+            <Card className="p-4">
+              <div className="flex justify-between">
+                <Skeleton className="h-4 w-36" />
+                <Skeleton className="h-5 w-24" />
+              </div>
+              <Skeleton className="mt-2 h-3 w-16" />
+              <Skeleton className="mt-4 h-4 w-48" />
+              <Skeleton className="mt-2 h-3 w-24" />
+              <Skeleton className="mt-4 h-10 w-full" />
+            </Card>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+

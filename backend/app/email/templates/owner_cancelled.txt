@@ -1,0 +1,21 @@
+{{ "CONFIRMED STAY CANCELLED" if was_confirmed else "REQUEST WITHDRAWN" }} - {{ property_name }}
+{% if was_confirmed %}
+** {{ b.guest_name }} has cancelled their CONFIRMED stay. {{ b.check_in|nice_date }} to {{ b.check_out|nice_date }} is free again: if you had planned around this stay, nobody is coming now. **
+{% else %}
+{{ b.guest_name }} has withdrawn their request. You don't need to approve or reject it, and the dates are free again.
+{% endif %}{% if b.cancel_reason %}
+Note from the guest:
+    {{ b.cancel_reason|replace("\n", "\n    ") }}
+{% endif %}
+Reference:  {{ b.reference }}
+Guest:      {{ b.guest_name }}
+Check-in:   {{ b.check_in|nice_date }}
+Check-out:  {{ b.check_out|nice_date }}
+Stay:       {{ b.nights }} {{ nights_word }}
+Email:      {{ b.guest_email }}
+Phone:      {{ b.guest_phone }}
+
+Owner area: {{ admin_url }}
+
+--
+{{ property_name }} - Farmhouse near Ahmedabad

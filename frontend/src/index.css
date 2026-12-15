@@ -1,0 +1,206 @@
+@import "tailwindcss";
+
+/*
+  74, Vrindavan design system
+  ---------------------------------------------------------------
+  Palette (from the Figma demo): paper neutrals (sand), terracotta brand
+  (token name "forest"), olive (free/success), ochre (marigold: requested),
+  red clay (danger). Default Tailwind colours are removed on purpose so
+  every screen draws from the same palette.
+
+  Rules of thumb
+  - Page background: bg-canvas. Cards and panels: bg-surface + border-line.
+  - Text: text-ink (primary), text-ink-muted (secondary), text-ink-subtle (meta).
+  - Primary action: forest-700 fill. Accent highlights: marigold. Errors: clay.
+  - Radius: controls rounded-lg (8px), cards rounded-xl (12px), dialogs rounded-2xl.
+  - Shadows are subtle: shadow-xs on controls, shadow-sm on cards, shadow-lg on overlays.
+  - Display headings use font-display (Playfair Display, semibold); everything else DM Sans.
+*/
+@theme {
+  --font-sans: "DM Sans", "Noto Sans Devanagari", "Noto Sans Gujarati", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Playfair Display", "Noto Sans Devanagari", "Noto Sans Gujarati", Georgia, ui-serif, serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  /* Sand: warm paper neutrals */
+  --color-sand-25: #fffdfa;
+  --color-sand-50: #f9f6ef;
+  --color-sand-100: #f1ebdf;
+  --color-sand-200: #e9e1d5;
+  --color-sand-300: #dbd2c4;
+  --color-sand-400: #b9ad99;
+  --color-sand-500: #8d8473;
+  --color-sand-600: #6e675b;
+  --color-sand-700: #605b4f;
+  --color-sand-800: #3d3d31;
+  --color-sand-900: #292b21;
+  --color-sand-950: #1d1f16;
+
+  /* "forest" is the brand token name; it now holds the terracotta clay of the new design */
+  --color-forest-50: #fbf3ed;
+  --color-forest-100: #f5e9de;
+  --color-forest-200: #ecd3c2;
+  --color-forest-300: #dcae93;
+  --color-forest-400: #c4805f;
+  --color-forest-500: #ad5d3f;
+  --color-forest-600: #a64d34;
+  --color-forest-700: #98452e;
+  --color-forest-800: #7f3725;
+  --color-forest-900: #642c1f;
+  --color-forest-950: #3f1c14;
+
+  /* Olive: free / available / success */
+  --color-olive-50: #f2f5ee;
+  --color-olive-100: #eaf0e4;
+  --color-olive-200: #d3dec8;
+  --color-olive-300: #a9b89e;
+  --color-olive-400: #8a9a7c;
+  --color-olive-500: #728263;
+  --color-olive-600: #56664a;
+  --color-olive-700: #435239;
+  --color-olive-800: #364631;
+  --color-olive-900: #262f22;
+
+  /* Marigold: ochre accent (requested / awaiting) */
+  --color-marigold-50: #fbf6e9;
+  --color-marigold-100: #f6ebcf;
+  --color-marigold-200: #ecd8a6;
+  --color-marigold-300: #dfbf74;
+  --color-marigold-400: #cfa14a;
+  --color-marigold-500: #b8852f;
+  --color-marigold-600: #9a6a24;
+  --color-marigold-700: #7d5420;
+  --color-marigold-800: #694e24;
+  --color-marigold-900: #4f3a1b;
+
+  /* Clay: danger (a deeper red so it reads apart from the terracotta brand) */
+  --color-clay-50: #fdf2f2;
+  --color-clay-100: #fbe2e0;
+  --color-clay-200: #f5c3bf;
+  --color-clay-300: #eb9690;
+  --color-clay-400: #dd6660;
+  --color-clay-500: #c8443f;
+  --color-clay-600: #b0332f;
+  --color-clay-700: #922a27;
+  --color-clay-800: #772623;
+  --color-clay-900: #632420;
+
+  /* Semantic aliases */
+  --color-canvas: #f8f5ee;
+  --color-surface: #fffdfa;
+  --color-surface-muted: #f1ebdf;
+  --color-line: #e9e1d5;
+  --color-line-strong: #dbd2c4;
+  --color-ink: #292b21;
+  --color-ink-muted: #605b4f;
+  --color-ink-subtle: #6e675b;
+
+  /* Soft, warm elevation */
+  --shadow-xs: 0 1px 2px 0 rgb(66 51 27 / 0.05);
+  --shadow-sm: 0 4px 16px 0 rgb(66 51 27 / 0.04);
+  --shadow-md: 0 12px 28px -6px rgb(66 51 27 / 0.08);
+  --shadow-lg: 0 18px 40px -12px rgb(41 43 33 / 0.22), 0 4px 10px -4px rgb(41 43 33 / 0.06);
+
+  --ease-settle: cubic-bezier(.2, .75, .22, 1);
+  --animate-rise: rise .65s var(--ease-settle) both;
+  --animate-hero-image: hero-image 2.2s var(--ease-settle) both;
+  --animate-seal: seal 1.15s var(--ease-settle) both;
+
+  @keyframes rise {
+    from { opacity: .55; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes hero-image {
+    from { transform: scale(1.065); }
+    to { transform: scale(1); }
+  }
+  @keyframes seal {
+    from { opacity: .6; transform: rotate(-13deg) scale(.95); }
+    to { opacity: 1; transform: rotate(0) scale(1); }
+  }
+
+  --animate-shake: shake 0.36s ease-in-out;
+  --animate-fade-in: fade-in 0.2s ease-out;
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    50% { transform: translateX(4px); }
+    75% { transform: translateX(-2px); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+    min-height: 100dvh;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: #efc6ad;
+    color: #42291e;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-forest-500);
+    outline-offset: 2px;
+  }
+  [hidden] {
+    display: none !important;
+  }
+}
+
+@layer components {
+  /* Centered page column. */
+  .container-page {
+    @apply mx-auto w-full max-w-[1280px] px-5 sm:px-9 lg:px-12;
+  }
+  /* Small uppercase label above headings. */
+  .eyebrow {
+    @apply text-sm font-bold tracking-[0.17em] uppercase text-forest-700;
+  }
+  /* Large serif heading. */
+  .display {
+    @apply font-display font-semibold tracking-[-0.02em] text-ink;
+  }
+  /* Inline text link. */
+  .link {
+    @apply font-medium text-forest-700 underline decoration-forest-300 underline-offset-[3px] transition-colors hover:text-forest-800 hover:decoration-forest-600;
+  }
+  /* Hatched fill for pending dates on the calendar. */
+  .stripes-pending {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      rgb(184 133 47 / 0.2) 0 3px,
+      transparent 3px 7px
+    );
+  }
+  /* Hide scrollbars on horizontal scrollers (chip rows). */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

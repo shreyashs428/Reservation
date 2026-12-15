@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_details.html" import details with context %}
+{% block title %}New booking request: {{ b.guest_name }}{% endblock %}
+{% block preheader %}{% if arriving_today %}Arriving today. {% endif %}{% if adjacent %}Back-to-back stay. {% endif %}{{ b.guest_name }} wants {{ b.nights }} {{ nights_word }} from {{ b.check_in|nice_date }}. Approve or reject in one tap.{% endblock %}
+{% block body %}
+<p style="margin:0 0 6px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;color:#6e6653;">Booking request &middot; {{ b.reference }}</p>
+<h1 style="margin:0 0 10px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:22px;line-height:30px;font-weight:600;color:#22201a;">New booking request</h1>
+<p style="margin:0;color:#524c3e;"><strong style="color:#22201a;font-weight:600;">{{ b.guest_name }}</strong> has requested a booking for <strong style="color:#22201a;font-weight:600;">{{ b.nights }} {{ nights_word }}</strong> from <strong style="color:#22201a;font-weight:600;">{{ b.check_in|nice_date }}</strong> to <strong style="color:#22201a;font-weight:600;">{{ b.check_out|nice_date }}</strong>.</p>
+{% if arriving_today %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 0;">
+  <tr><td bgcolor="#fff8eb" style="background-color:#fff8eb;border:1px solid #f5dcae;border-radius:8px;padding:12px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:21px;color:#9c4f0e;"><strong style="font-weight:600;">Arriving today.</strong> This guest wants to check in today.</td></tr>
+</table>
+{% endif %}
+{% if adjacent %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:{% if arriving_today %}10px{% else %}20px{% endif %} 0 0;">
+  <tr><td bgcolor="#fff8eb" style="background-color:#fff8eb;border:1px solid #f5dcae;border-radius:8px;padding:12px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:21px;color:#9c4f0e;">
+    <strong style="font-weight:600;">Back-to-back stay.</strong> This guest also has
+    {% for a in adjacent %}{{ a.reference }} ({{ a.check_in|nice_date }} to {{ a.check_out|nice_date }}, {{ a.status|lower }}){% if not loop.last %}, {% endif %}{% endfor %},
+    right next to these dates. Together the stays are longer than the 2-night limit.
+  </td></tr>
+</table>
+{% endif %}
+{% if glance %}
+{%- set font = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" -%}
+<!-- At a glance (AI summary of the guest's comments) -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#faf8f3" style="margin:20px 0 0;background-color:#faf8f3;border:1px solid #e9e4d6;border-radius:10px;border-collapse:separate;">
+  <tr><td colspan="2" style="padding:12px 14px 4px;font-family:{{ font }};font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;color:#524c3e;">At a glance</td></tr>
+  {% for label, value in glance %}
+  <tr>
+    <td valign="top" width="104" style="width:104px;padding:5px 8px 5px 14px;font-family:{{ font }};font-size:13px;line-height:20px;color:#6e6653;">{% if not (loop.previtem and loop.previtem[0] == label) %}{{ label }}{% endif %}</td>
+    <td valign="top" style="padding:5px 14px 5px 0;font-family:{{ font }};font-size:14px;line-height:20px;{% if label == "Worth a look" %}color:#9c4f0e;{% else %}color:#22201a;{% endif %}">{{ value }}</td>
+  </tr>
+  {% endfor %}
+  <tr><td colspan="2" style="padding:6px 14px 12px;font-family:{{ font }};font-size:12px;line-height:18px;color:#6e6653;">Summarised by AI from the guest&rsquo;s comments. The full comments are below.</td></tr>
+</table>
+{% endif %}
+{{ details(b, guest=True) }}
+<!-- Buttons -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 0;">
+  <tr>
+    <td align="center" bgcolor="#245238" style="background-color:#245238;border-radius:8px;">
+      <a href="{{ approve_url }}" target="_blank" style="display:inline-block;padding:12px 28px;border:1px solid #245238;border-radius:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none;white-space:nowrap;">Approve booking</a>
+    </td>
+    <td width="10" style="width:10px;font-size:0;line-height:0;">&nbsp;</td>
+    <td align="center" bgcolor="#ffffff" style="background-color:#ffffff;border-radius:8px;">
+      <a href="{{ reject_url }}" target="_blank" style="display:inline-block;padding:12px 24px;border:1px solid #b03d26;border-radius:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:20px;font-weight:600;color:#b03d26;text-decoration:none;white-space:nowrap;">Reject</a>
+    </td>
+  </tr>
+</table>
+<p style="margin:16px 0 0;font-size:13px;line-height:20px;color:#6e6653;">Each button opens a page where you confirm your choice. Rejecting asks for a short reason, which is sent to the guest.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0;">
+  <tr><td style="border-top:1px solid #e9e4d6;padding:16px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#524c3e;">
+    Need the house for the family? <a href="{{ admin_url }}" target="_blank" style="color:#245238;font-weight:600;text-decoration:underline;">Block dates in the owner area</a>
+  </td></tr>
+</table>
+{% endblock %}
+{% block footer_note %}<br>Sent to the owner for every new request.{% endblock %}

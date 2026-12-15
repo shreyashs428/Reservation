@@ -1,0 +1,12 @@
+REMINDER - {{ property_name }}
+
+{{ waiting|length }} request{{ "s are" if waiting|length != 1 else " is" }} waiting for your decision (asked more than {{ hours }} hours ago). Their dates are held until you decide.
+
+{% for b in waiting %}- {{ b.guest_name }} ({{ b.reference }}): {{ b.check_in|nice_date }} to {{ b.check_out|nice_date }}, {{ b.nights }} {{ nights_word(b.nights) }}
+{% endfor %}
+Approve or reject from your earlier email, or in the owner area:
+{{ admin_url }}
+
+You get one reminder per request.
+--
+{{ property_name }} - Farmhouse near Ahmedabad

@@ -1,0 +1,28 @@
+Dear {{ b.guest_name }},
+
+Your booking at {{ property_name }} is confirmed. We look forward to welcoming you.
+
+Reference:  {{ b.reference }}
+Check-in:   {{ b.check_in|nice_date }}
+Check-out:  {{ b.check_out|nice_date }}
+Stay:       {{ b.nights }} {{ nights_word }}
+
+{% if guide["items"] or guide.house_rules or guide.contacts %}ARRIVAL GUIDE
+{% for label, value, is_link in guide["items"] %}{{ (label ~ ":").ljust(15) }}{{ value }}
+{% endfor %}{% if guide.house_rules %}House rules:
+{% for r in guide.house_rules %}  - {{ r }}
+{% endfor %}{% endif %}{% if guide.contacts %}Phone numbers:
+{% for c in guide.contacts %}  {{ c.label }}: {{ c.phone }}
+{% endfor %}{% endif %}
+{% endif %}{% if plan %}IDEAS FOR YOUR STAY (suggested by AI - check timings before you go)
+{% for day in plan %}
+Day {{ loop.index }} - {{ day.label }}
+{% for s in day.stops %}  - {{ s.name }} ({{ s.meta|join(" · ") }}{% if s.km %}, about {{ s.km }} away{% endif %})
+{% if s.tip %}    {{ s.tip }}
+{% endif %}    Directions: {{ s.url }}
+{% endfor %}{% endfor %}
+{% endif %}Plans changed? Please let the family know as early as you can, so someone else can enjoy the dates.
+Need to cancel? Manage your booking: {{ manage_url }}
+
+--
+{{ property_name }} - Farmhouse near Ahmedabad

@@ -1,0 +1,12 @@
+Dear {{ b.guest_name }},
+
+We're sorry: your booking could not be confirmed due to the following reason:
+
+    {{ b.rejection_reason|replace("\n", "\n    ") }}
+
+Request {{ b.reference }}: {{ b.check_in|nice_date }} to {{ b.check_out|nice_date }}.
+These dates have been released. You're welcome to pick other dates any time:
+{{ site_url }}
+
+--
+{{ property_name }} - Farmhouse near Ahmedabad

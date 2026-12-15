@@ -1,0 +1,16 @@
+Namaste {{ b.guest_name }},
+
+We've received your request to stay at {{ property_name }}. The owner will review it and you'll get another email as soon as it's confirmed.
+
+Reference:  {{ b.reference }}
+Check-in:   {{ b.check_in|nice_date }}
+Check-out:  {{ b.check_out|nice_date }}
+Stay:       {{ b.nights }} {{ nights_word }}
+
+Keep your reference handy if you need to get in touch. Your dates are held while the owner reviews the request.
+
+Plans changed? Manage or cancel your booking:
+{{ site_url }}my-booking?ref={{ b.reference|urlencode }}
+
+--
+{{ property_name }} - Farmhouse near Ahmedabad

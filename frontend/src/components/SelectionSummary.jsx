@@ -1,0 +1,109 @@
+/*
+  Check-in / check-out summary for a calendar selection.
+  Used by the booking page and the owner area.
+
+  Props
+    start, end    Date | null
+    onClear       () => void; when given, a "Clear dates" button appears once a day is picked
+    startLabel    default "Check-in"
+    endLabel      default "Check-out"
+*/
+import { motion } from 'framer-motion'
+import { Moon, X } from 'lucide-react'
+import { nightsBetween } from '../lib/dates'
+import { COMMON, useDates, useT } from '../lib/i18n'
+import { Button, cx } from './ui'
+
+const STRINGS = {
+  en: {
+    ...COMMON.en,
+    check_in: 'Check-in',
+    check_out: 'Check-out',
+    add_date: 'Add date',
+    now_pick: 'Now choose the {label} day',
+    none: 'No dates selected yet',
+    clear: 'Clear dates',
+  },
+  hi: {
+    ...COMMON.hi,
+    check_in: 'चेक-इन',
+    check_out: 'चेक-आउट',
+    add_date: 'तारीख़ चुनें',
+    now_pick: 'अब {label} का दिन चुनें',
+    none: 'अभी कोई तारीख़ नहीं चुनी गई',
+    clear: 'तारीख़ें हटाएँ',
+  },
+  gu: {
+    ...COMMON.gu,
+    check_in: 'ચેક-ઇન',
+    check_out: 'ચેક-આઉટ',
+    add_date: 'તારીખ પસંદ કરો',
+    now_pick: 'હવે {label}નો દિવસ પસંદ કરો',
+    none: 'હજી કોઈ તારીખ પસંદ કરી નથી',
+    clear: 'તારીખો હટાવો',
+  },
+}
+
+function Tile({ label, date, active, side }) {
+  const t = useT(STRINGS)
+  const { fmt } = useDates()
+  return (
+    <div className={cx('relative min-w-0 px-4 py-3', side === 'right' && 'border-l border-line')}>
+      {active && (
+        <span
+          aria-hidden
+          className={cx(
+            'pointer-events-none absolute -inset-px rounded-xl ring-2 ring-forest-600',
+            side === 'left' ? 'rounded-r-none' : 'rounded-l-none',
+          )}
+        />
+      )}
+      <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-subtle">{label}</dt>
+      <motion.dd
+        key={date ? date.getTime() : 'empty'}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.15 }}
+        className={cx('mt-1 truncate text-[15px] leading-6', date ? 'font-semibold text-ink' : 'text-ink-subtle')}
+      >
+        {date ? fmt(date, 'EEE, d MMM') : t('add_date')}
+      </motion.dd>
+    </div>
+  )
+}
+
+export default function SelectionSummary({ start, end, onClear, startLabel: startProp, endLabel: endProp, className }) {
+  const t = useT(STRINGS)
+  const startLabel = startProp || t('check_in')
+  const endLabel = endProp || t('check_out')
+  const nights = start && end ? nightsBetween(start, end) : 0
+  const active = !start ? 'start' : !end ? 'end' : null
+
+  return (
+    <div className={className}>
+      <dl className="relative grid grid-cols-2 rounded-xl border border-line-strong bg-surface shadow-xs">
+        <Tile label={startLabel} date={start} active={active === 'start'} side="left" />
+        <Tile label={endLabel} date={end} active={active === 'end'} side="right" />
+      </dl>
+      <div className="mt-2 flex min-h-10 flex-wrap items-center justify-between gap-x-3">
+        <p className="text-sm text-ink-muted">
+          {nights ? (
+            <span className="inline-flex items-center gap-1.5">
+              <Moon aria-hidden className="h-3.5 w-3.5 text-forest-600" />
+              <span className="font-medium text-ink">{t('nights', { n: nights })}</span>
+            </span>
+          ) : start ? (
+            t('now_pick', { label: endProp ? endProp.toLowerCase() : t('check_out').toLowerCase() })
+          ) : (
+            t('none')
+          )}
+        </p>
+        {start && onClear && (
+          <Button variant="ghost" onClick={onClear} className="-mr-2 px-3">
+            <X aria-hidden /> {t('clear')}
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}

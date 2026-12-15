@@ -1,0 +1,17 @@
+{
+  "_help": "Sent to guests in the confirmation email. Fill in what you want guests to know; leave a value empty (\"\" or []) to hide it. Restart the server after editing.",
+  "map_link": "",
+  "address": "",
+  "check_in_time": "",
+  "check_out_time": "",
+  "getting_there": "",
+  "at_the_gate": "",
+  "wifi": "",
+  "house_rules": [],
+  "contacts": [],
+  "emergency": [
+    {"label": "Emergency (police, fire, ambulance)", "phone": "112"},
+    {"label": "Ambulance (Gujarat 108)", "phone": "108"}
+  ],
+  "notes": ""
+}
