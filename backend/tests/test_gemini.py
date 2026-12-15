@@ -131,3 +131,12 @@ def test_polish_uses_gemini(fake):
     fake.queue = [call("give_text", {"text": "We have a family function that weekend."})]
     out = assistant.polish_reason("family function", today() + timedelta(days=3), today() + timedelta(days=4))
     assert out == "We have a family function that weekend."
+
+
+def test_guest_note_polish_uses_gemini(client, fake):
+    fake.queue = [call("give_text", {"text": "We are three adults: Ravi, Neha and Om."})]
+    r = client.post("/api/assistant/polish-note", json={"note": "3 adults ravi neha om"})
+    assert r.status_code == 200 and r.json()["text"] == "We are three adults: Ravi, Neha and Om."
+    body = fake.bodies[0]
+    assert "<guest_note>" in body["contents"][0]["parts"][0]["text"]
+    assert "give_text function's text" in body["systemInstruction"]["parts"][0]["text"]

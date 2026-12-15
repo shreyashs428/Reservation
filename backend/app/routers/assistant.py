@@ -1,4 +1,4 @@
-"""AI assistant endpoints: the guest chat and the owner's "polish my reason" helper.
+"""AI assistant endpoints: the guest chat, the guest's "polish my note" helper and the owner's "polish my reason" helper.
 
 The chat answers with Claude when credentials are set and with the offline helper
 (basic_concierge.py) otherwise; AI_ASSISTANT=off switches it off (503 AI_DISABLED).
@@ -100,6 +100,18 @@ class PolishOut(BaseModel):
     text: str
 
 
+class NoteIn(BaseModel):
+    note: str = Field(min_length=2, max_length=1000)
+
+    @field_validator("note")
+    @classmethod
+    def _strip(cls, v: str) -> str:
+        v = v.strip()
+        if len(v) < 2:
+            raise ValueError("Please write a few words first.")
+        return v
+
+
 # ---------- Guest chat ----------
 
 
@@ -114,6 +126,15 @@ def chat(request: Request, payload: ChatIn, db: Session = Depends(get_db)):
     return ChatOut(
         reply=answer.reply, suggestion=answer.suggestion, steps=answer.steps, comments=answer.comments, mode=answer.mode
     )
+
+
+# ---------- Guest: polish the "Who's coming?" note ----------
+
+
+@router.post("/assistant/polish-note", response_model=PolishOut, dependencies=[Depends(require_assistant)])
+@limiter.limit("5/minute;30/hour")
+def polish_note(request: Request, payload: NoteIn):
+    return PolishOut(text=ai.polish_note(payload.note))
 
 
 # ---------- Owner: polish a rejection reason ----------

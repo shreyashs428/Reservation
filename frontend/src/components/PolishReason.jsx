@@ -1,10 +1,12 @@
 /*
-  Owner helper: rewrites a short rejection reason into a polite message.
+  AI helper: rewrites a short note into clear, polite wording, with undo.
+  Used for the owner's rejection reason and for the guest's "Who's coming?" note.
 
   Props
-    reason     current reason text
+    reason     current text
     onChange   (newText) => void, called with the polished text
-    source     { kind: 'review', token } | { kind: 'admin', adminKey, reference }
+    source     { kind: 'review', token } | { kind: 'admin', adminKey, reference } | { kind: 'guest' }
+    labels     optional overrides: { button, busy, done, undo, declined, short, empty }
     disabled   boolean
   Renders nothing unless /api/config reports assistant_enabled: true.
 */
@@ -15,12 +17,22 @@ import { useConfig } from '../lib/useConfig'
 import { assistantError } from './assistant/errors'
 import { Button } from './ui'
 
-function polishError(err) {
-  if (err?.code === 'AI_DECLINED') return 'The assistant couldn’t rewrite this note. Please put it in your own words.'
+const DEFAULT_LABELS = {
+  button: 'Polish with AI',
+  busy: 'Polishing…',
+  done: 'Rewritten by AI — edit as you like',
+  undo: 'Undo',
+  declined: 'The assistant couldn’t rewrite this note. Please put it in your own words.',
+  short: 'Write a few words first',
+  empty: 'Write a short note first, then try again.',
+}
+
+function polishError(err, labels) {
+  if (err?.code === 'AI_DECLINED') return labels.declined
   if (err?.status === 409) return err.message || 'This request has already been decided.'
   if (err?.status === 401) return 'Your owner session has expired. Sign in again to use this.'
   if (err?.status === 404) return 'This request could not be found.'
-  if (err?.status === 422) return 'Write a short note first, then try again.'
+  if (err?.status === 422) return labels.empty
   const { message } = assistantError(err)
   return message
 }
@@ -31,7 +43,8 @@ export default function PolishReason(props) {
   return <Polish {...props} />
 }
 
-function Polish({ reason = '', onChange, source, disabled = false }) {
+function Polish({ reason = '', onChange, source, labels: overrides, disabled = false }) {
+  const labels = { ...DEFAULT_LABELS, ...overrides }
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [undo, setUndo] = useState(null) // { previous, polished }
@@ -59,16 +72,18 @@ function Polish({ reason = '', onChange, source, disabled = false }) {
     setError(null)
     try {
       const res =
-        source?.kind === 'admin'
-          ? await api.admin.polishReason(source.adminKey, source.reference, previous.trim())
-          : await api.polishReason(source?.token, previous.trim())
+        source?.kind === 'guest'
+          ? await api.polishNote(previous.trim())
+          : source?.kind === 'admin'
+            ? await api.admin.polishReason(source.adminKey, source.reference, previous.trim())
+            : await api.polishReason(source?.token, previous.trim())
       if (!alive.current) return
       const text = (res?.text || '').trim()
       if (!text) throw new Error('The assistant returned an empty note. Please try again.')
       onChange?.(text)
       setUndo({ previous, polished: text })
     } catch (err) {
-      if (alive.current) setError(polishError(err))
+      if (alive.current) setError(polishError(err, labels))
     } finally {
       if (alive.current) setLoading(false)
     }
@@ -89,15 +104,15 @@ function Polish({ reason = '', onChange, source, disabled = false }) {
           onClick={polish}
           loading={loading}
           disabled={disabled || tooShort}
-          title={tooShort ? 'Write a few words first' : undefined}
+          title={tooShort ? labels.short : undefined}
         >
           {!loading && <Sparkles aria-hidden className="text-marigold-600" />}
-          {loading ? 'Polishing…' : 'Polish with AI'}
+          {loading ? labels.busy : labels.button}
         </Button>
         <span role="status" aria-live="polite" className="inline-flex">
           {undo && !loading && (
             <span className="inline-flex items-center gap-2 text-[13px] text-ink-subtle">
-              Rewritten by AI — edit as you like
+              {labels.done}
               <button
                 type="button"
                 onClick={restore}
@@ -105,7 +120,7 @@ function Polish({ reason = '', onChange, source, disabled = false }) {
                 className="inline-flex items-center gap-1 rounded-md px-1 font-medium text-forest-700 underline decoration-forest-300 underline-offset-[3px] hover:text-forest-800 disabled:text-sand-500"
               >
                 <Undo2 aria-hidden className="h-3.5 w-3.5" />
-                Undo
+                {labels.undo}
               </button>
             </span>
           )}

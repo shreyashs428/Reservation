@@ -134,3 +134,8 @@ def test_basic_mode_keeps_polish_off(client, basic):
     ref = book(client, 3)
     r = client.post(f"/api/admin/bookings/{ref}/polish-reason", json={"reason": "Family function"}, headers=ADMIN)
     assert r.status_code == 503 and r.json()["code"] == "AI_DISABLED"
+
+
+def test_basic_mode_keeps_note_polish_off(client, basic):
+    r = client.post("/api/assistant/polish-note", json={"note": "Four of us, two kids"})
+    assert r.status_code == 503 and r.json()["code"] == "AI_DISABLED"

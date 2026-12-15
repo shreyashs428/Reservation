@@ -15,6 +15,7 @@ import { ArrowRight, Mail, MessageSquareText, Phone, User } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLang, useT } from '../lib/i18n'
 import { PREFILL_EVENT, PREFILL_KEY } from '../lib/prefill'
+import PolishReason from './PolishReason'
 import { Alert, Button, Field, cx } from './ui'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -32,6 +33,12 @@ const STRINGS = {
     comments_label: 'Who’s coming?',
     comments_placeholder: 'Number of people and their names',
     comments_hint: 'How many people, their names, and anything the owner should know.',
+    polish_button: 'Polish with AI',
+    polish_busy: 'Polishing…',
+    polish_done: 'Tidied up by AI. Check it and edit as you like.',
+    polish_undo: 'Undo',
+    polish_declined: 'The assistant couldn’t rewrite this note. Please keep it in your own words.',
+    polish_short: 'Write a few words first',
     chars_left: '{n} characters left',
     name_short: 'Please enter your full name.',
     name_long: 'Please keep your name under {max} characters.',
@@ -53,6 +60,12 @@ const STRINGS = {
     comments_label: 'कौन-कौन आ रहा है?',
     comments_placeholder: 'कितने लोग हैं और उनके नाम',
     comments_hint: 'कितने लोग, उनके नाम, और कोई भी बात जो मालिक को पता होनी चाहिए।',
+    polish_button: 'AI से सुधारें',
+    polish_busy: 'सुधारा जा रहा है…',
+    polish_done: 'AI ने साफ़-सुथरा लिखा है। एक बार देख लें और चाहें तो बदलें।',
+    polish_undo: 'वापस करें',
+    polish_declined: 'असिस्टेंट यह नोट दोबारा नहीं लिख सका। कृपया इसे अपने शब्दों में ही रखें।',
+    polish_short: 'पहले कुछ शब्द लिखें',
     chars_left: '{n} अक्षर बाकी',
     name_short: 'कृपया अपना पूरा नाम लिखें।',
     name_long: 'कृपया नाम {max} अक्षरों से छोटा रखें।',
@@ -78,6 +91,12 @@ const STRINGS = {
     comments_label: 'કોણ કોણ આવે છે?',
     comments_placeholder: 'કેટલા લોકો છે અને તેમનાં નામ',
     comments_hint: 'કેટલા લોકો, તેમનાં નામ, અને માલિકને જણાવવા જેવી કોઈ પણ વાત.',
+    polish_button: 'AI થી સુધારો',
+    polish_busy: 'સુધારાઈ રહ્યું છે…',
+    polish_done: 'AI એ વ્યવસ્થિત લખ્યું છે. એક વાર જોઈ લો અને ઇચ્છો તો ફેરફાર કરો.',
+    polish_undo: 'પાછું કરો',
+    polish_declined: 'આસિસ્ટન્ટ આ નોંધ ફરીથી લખી શક્યું નહીં. કૃપા કરીને તેને તમારા શબ્દોમાં જ રાખો.',
+    polish_short: 'પહેલાં થોડા શબ્દો લખો',
     chars_left: '{n} અક્ષર બાકી',
     name_short: 'કૃપા કરીને તમારું પૂરું નામ લખો.',
     name_long: 'કૃપા કરીને નામ {max} અક્ષરથી ટૂંકું રાખો.',
@@ -253,6 +272,26 @@ export default function BookingForm({
             : t('comments_hint')
         }
       />
+      <div className="-mt-2">
+        <PolishReason
+          reason={form.comments}
+          source={{ kind: 'guest' }}
+          disabled={submitting}
+          labels={{
+            button: t('polish_button'),
+            busy: t('polish_busy'),
+            done: t('polish_done'),
+            undo: t('polish_undo'),
+            declined: t('polish_declined'),
+            short: t('polish_short'),
+            empty: t('polish_short'),
+          }}
+          onChange={(text) => {
+            setForm((f) => ({ ...f, comments: text.slice(0, COMMENTS_MAX) }))
+            if (serverFieldErrors.comments) onFieldEdit?.('comments')
+          }}
+        />
+      </div>
       {/* Honeypot: hidden from people, tempting to bots. The server quietly drops requests that fill it. */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={set('website')} className="hidden" aria-hidden />
 

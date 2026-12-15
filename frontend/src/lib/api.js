@@ -49,6 +49,7 @@ export const api = {
   review: (token) => request(`/review/${encodeURIComponent(token)}`),
   approve: (token) => request(`/review/${encodeURIComponent(token)}/approve`, { method: 'POST' }),
   reject: (token, reason) => request(`/review/${encodeURIComponent(token)}/reject`, { method: 'POST', body: { reason } }),
+  polishNote: (note) => request('/assistant/polish-note', { method: 'POST', body: { note } }),
   polishReason: (token, reason) =>
     request(`/review/${encodeURIComponent(token)}/polish-reason`, { method: 'POST', body: { reason } }),
   admin: {

@@ -504,3 +504,35 @@ def test_polish_output_is_capped_and_refusal_handled(client, fake):
     assert r.status_code == 422 and r.json()["code"] == "AI_DECLINED"
     r = client.post(url, json={"reason": "family"}, headers=ADMIN)
     assert r.status_code == 503 and r.json()["code"] == "AI_BUSY"
+
+
+NOTE_URL = "/api/assistant/polish-note"
+
+
+def test_polish_guest_note(client, fake):
+    note = "  4 ppl - me, wife Meera, kids Aarav (8) & Diya (5). grandma uses wheelchair. reach by 6pm  "
+    polished = ("We are four: me, my wife Meera and our children Aarav (8) and Diya (5). "
+                "My grandmother uses a wheelchair. We'll arrive by 6 pm.")
+    fake.queue.append(polish_json(polished))
+    r = client.post(NOTE_URL, json={"note": note})
+    assert r.status_code == 200, r.text
+    assert r.json() == {"text": polished}
+
+    [call] = fake.calls
+    assert call["model"] == settings.ai_model and call["fallbacks"] == "default"
+    assert call["output_config"]["format"]["schema"]["required"] == ["text"]
+    assert "Keep every fact" in call["system"] and "Who's coming?" in call["system"]
+    [message] = call["messages"]
+    assert note.strip() in message["content"] and message["content"].startswith("<guest_note>")
+
+
+def test_polish_guest_note_errors(client, fake):
+    for note in ["x", "   y ", "z" * 1001]:
+        r = client.post(NOTE_URL, json={"note": note})
+        assert r.status_code == 422 and r.json()["code"] == "VALIDATION", note
+    assert fake.calls == []
+    fake.queue += [polish_json("We are " + "a big family, " * 120), fake_response(stop_reason="refusal")]
+    text = client.post(NOTE_URL, json={"note": "big family"}).json()["text"]
+    assert len(text) <= 1000
+    r = client.post(NOTE_URL, json={"note": "big family"})
+    assert r.status_code == 422 and r.json()["code"] == "AI_DECLINED"
