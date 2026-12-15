@@ -1,6 +1,6 @@
 import { AnimatePresence, MotionConfig } from 'framer-motion'
 import { lazy, Suspense, useEffect } from 'react'
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { Spinner } from './components/ui'
 import Admin from './pages/Admin'
@@ -11,8 +11,8 @@ import NotFound from './pages/NotFound'
 import Review from './pages/Review'
 
 // three.js is large: load the 3D tour only when someone opens it.
-const Tour = lazy(() => import('./pages/Tour'))
-const Gallery = lazy(() => import('./pages/Gallery'))
+const MapPage = lazy(() => import('./pages/MapPage'))
+const HouseTour = lazy(() => import('./pages/HouseTour'))
 const MyBooking = lazy(() => import('./pages/MyBooking'))
 
 /** Scroll to the #hash target once the new route has rendered, otherwise to the top. */
@@ -53,9 +53,11 @@ export default function App() {
           <Suspense fallback={<RouteFallback />} key={location.pathname}>
             <Routes location={location}>
               <Route path="/" element={<Home />} />
-              <Route path="/tour" element={<Tour />} />
+              <Route path="/map" element={<MapPage />} />
+              <Route path="/tour" element={<Navigate to="/map" replace />} />
+              <Route path="/house" element={<HouseTour />} />
               <Route path="/nearby" element={<Nearby />} />
-              <Route path="/gallery" element={<Gallery />} />
+              <Route path="/gallery" element={<Navigate to="/house" replace />} />
               <Route path="/my-booking" element={<MyBooking />} />
               <Route path="/booked/:reference" element={<Booked />} />
               <Route path="/review/:token" element={<Review />} />

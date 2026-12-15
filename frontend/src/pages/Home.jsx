@@ -9,7 +9,7 @@
 */
 import { addDays, differenceInCalendarMonths } from 'date-fns'
 import { motion } from 'framer-motion'
-import { ArrowRight, Box, CalendarDays, ChevronDown, Info, MailCheck, MapPin, RefreshCw, Send, Users } from 'lucide-react'
+import { ArrowRight, CalendarDays, ChevronDown, DoorOpen, Info, MailCheck, MapPin, RefreshCw, Send, Users } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import BookingForm from '../components/BookingForm'
@@ -38,7 +38,7 @@ const STRINGS = {
     sc_free_today: 'Check in today',
     sc_free_none: 'No dates in booking window',
     sc_tour: 'Explore the farmhouse',
-    sc_tour_detail: 'Take the 3D tour',
+    sc_tour_detail: 'Walk through the house',
     sc_nearby: 'Around Ahmedabad',
     sc_nearby_detail: 'Browse {n} places',
     sc_nearby_plain: 'Browse nearby places',
@@ -59,7 +59,6 @@ const STRINGS = {
     fact_ahead: 'Book up to {days} days ahead',
     fact_email: 'The owner confirms by email',
     cta_dates: 'Check dates',
-    cta_tour: 'Take the 3D tour',
     book_title: 'Choose your nights',
     book_sub: 'Pick a check-in day, then a check-out day. Stays are up to {nights}.',
     book_sub_plain: 'Pick a check-in day, then a check-out day.',
@@ -91,9 +90,6 @@ const STRINGS = {
     s3_text: 'The owner approves or declines, and you get an email either way.',
     explore_eyebrow: 'Before you visit',
     explore_title: 'Get a feel for the place',
-    tour_title: 'Take the 3D tour',
-    tour_text: 'An illustrative 3D model of the house, to look around before you book.',
-    tour_cta: 'Open the tour',
     nearby_title: 'Nearby places',
     nearby_text: 'Heritage walks, stepwells, lakes and food streets around Ahmedabad',
     nearby_cta: 'See what’s nearby',
@@ -112,7 +108,7 @@ const STRINGS = {
     sc_free_today: 'आज ही चेक-इन करें',
     sc_free_none: 'बुकिंग की अवधि में कोई तारीख़ खाली नहीं',
     sc_tour: 'फ़ार्महाउस देखें',
-    sc_tour_detail: '3D टूर देखें',
+    sc_tour_detail: 'घर के अंदर घूमें',
     sc_nearby: 'अहमदाबाद के आसपास',
     sc_nearby_detail: '{n} जगहें देखें',
     sc_nearby_plain: 'आसपास की जगहें देखें',
@@ -133,7 +129,6 @@ const STRINGS = {
     fact_ahead: '{days} दिन आगे तक की बुकिंग',
     fact_email: 'मालिक ईमेल से पक्का करते हैं',
     cta_dates: 'तारीख़ें देखें',
-    cta_tour: '3D टूर देखें',
     book_title: 'अपनी रातें चुनें',
     book_sub: 'पहले चेक-इन का दिन चुनें, फिर चेक-आउट का। एक बार में {nights} तक रुक सकते हैं।',
     book_sub_plain: 'पहले चेक-इन का दिन चुनें, फिर चेक-आउट का।',
@@ -171,9 +166,6 @@ const STRINGS = {
     s3_text: 'मालिक मंज़ूर करें या मना करें, आपको दोनों हालात में ईमेल मिलेगा।',
     explore_eyebrow: 'आने से पहले',
     explore_title: 'जगह को पहले से जानिए',
-    tour_title: '3D टूर देखें',
-    tour_text: 'घर का एक सांकेतिक 3D मॉडल, ताकि बुक करने से पहले आप घूमकर देख सकें।',
-    tour_cta: 'टूर खोलें',
     nearby_title: 'आसपास की जगहें',
     nearby_text: 'अहमदाबाद के आसपास हेरिटेज वॉक, बावड़ियाँ, झीलें और खाने-पीने की गलियाँ',
     nearby_cta: 'देखें आसपास क्या है',
@@ -192,7 +184,7 @@ const STRINGS = {
     sc_free_today: 'આજે જ ચેક-ઇન કરો',
     sc_free_none: 'બુકિંગના સમયગાળામાં કોઈ તારીખ ખાલી નથી',
     sc_tour: 'ફાર્મહાઉસ જુઓ',
-    sc_tour_detail: '3D ટૂર જુઓ',
+    sc_tour_detail: 'ઘરની અંદર ફરો',
     sc_nearby: 'અમદાવાદની આસપાસ',
     sc_nearby_detail: '{n} જગ્યાઓ જુઓ',
     sc_nearby_plain: 'આસપાસની જગ્યાઓ જુઓ',
@@ -213,7 +205,6 @@ const STRINGS = {
     fact_ahead: '{days} દિવસ આગળ સુધીનું બુકિંગ',
     fact_email: 'માલિક ઈમેલથી પાકું કરે છે',
     cta_dates: 'તારીખો જુઓ',
-    cta_tour: '3D ટૂર જુઓ',
     book_title: 'તમારી રાતો પસંદ કરો',
     book_sub: 'પહેલાં ચેક-ઇનનો દિવસ પસંદ કરો, પછી ચેક-આઉટનો. એક વખતમાં {nights} સુધી રોકાઈ શકાય.',
     book_sub_plain: 'પહેલાં ચેક-ઇનનો દિવસ પસંદ કરો, પછી ચેક-આઉટનો.',
@@ -251,9 +242,6 @@ const STRINGS = {
     s3_text: 'માલિક મંજૂર કરે કે ના પાડે, બંને સંજોગોમાં તમને ઈમેલ મળશે.',
     explore_eyebrow: 'આવતા પહેલાં',
     explore_title: 'જગ્યાનો અંદાજ મેળવો',
-    tour_title: '3D ટૂર જુઓ',
-    tour_text: 'ઘરનું એક અંદાજિત 3D મોડેલ, જેથી બુક કરતાં પહેલાં તમે ફરીને જોઈ શકો.',
-    tour_cta: 'ટૂર ખોલો',
     nearby_title: 'આસપાસની જગ્યાઓ',
     nearby_text: 'અમદાવાદની આસપાસ હેરિટેજ વૉક, વાવ, તળાવો અને ખાણીપીણીની ગલીઓ',
     nearby_cta: 'આસપાસ શું છે તે જુઓ',
@@ -778,7 +766,7 @@ function VisitLinks({ t, nextFree, placeCount, niceDate }) {
     nextFree === undefined ? '…' : nextFree === null ? t('sc_free_none') : today ? t('sc_free_today') : niceDate(nextFree)
   const items = [
     { href: '#book', icon: CalendarDays, label: t('sc_free'), detail: freeDetail, color: 'bg-olive-100 text-olive-800' },
-    { to: '/tour', icon: Box, label: t('sc_tour'), detail: t('sc_tour_detail'), color: 'bg-forest-100 text-forest-700' },
+    { to: '/house', icon: DoorOpen, label: t('sc_tour'), detail: t('sc_tour_detail'), color: 'bg-forest-100 text-forest-700' },
     {
       to: '/nearby',
       icon: MapPin,

@@ -1,138 +1,174 @@
-import { Clock, ExternalLink, Lightbulb, MapPin, Navigation, Sun } from 'lucide-react'
+import { motion } from 'framer-motion'
+import { Baby, CalendarRange, Clock, HeartHandshake, Lightbulb, MapPin, Navigation, SquareArrowOutUpRight } from 'lucide-react'
+import { useState } from 'react'
+import { CATEGORY_PHOTOS } from '../../data/photos'
 import { formatKm } from '../../lib/geo'
 import { useT } from '../../lib/i18n'
-import { Badge, ButtonLink, Card, Skeleton } from '../ui'
+import { Skeleton, cx } from '../ui'
 import { CATEGORY, dashed } from './places'
 import { NEARBY_STRINGS } from './strings'
 
-const GOOD_FOR = ['kids', 'elders']
+/* Category accent colours for the badge on the photo. */
+export const CATEGORY_TINT = {
+  heritage: 'bg-marigold-400 text-marigold-900',
+  spiritual: 'bg-forest-500 text-white',
+  nature: 'bg-olive-500 text-white',
+  family: 'bg-forest-300 text-forest-950',
+  food: 'bg-clay-400 text-white',
+  daytrip: 'bg-sand-800 text-white',
+}
 
-export function PlaceCard({ place, km, origin, directions, mapsUrl }) {
+// Shift the crop a little per place so cards in one category don't look identical.
+const focus = (id) => `${30 + ((String(id).length * 17 + String(id).charCodeAt(0)) % 40)}% 50%`
+
+export function PlaceCard({ place, km, origin, directions, mapsUrl, index = 0 }) {
   const t = useT(NEARBY_STRINGS)
   const cat = CATEGORY[place.category]
-  const headingId = `place-${place.id}`
+  const Icon = cat?.icon || MapPin
+  const photo = CATEGORY_PHOTOS[place.category]
+  const [tipOpen, setTipOpen] = useState(false)
+
   return (
-    <Card as="article" aria-labelledby={headingId} className="flex h-full flex-col">
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-center justify-between gap-3">
-          <Badge tone={cat?.tone} icon={cat?.icon}>
-            {cat ? t(`cat_${cat.value}`) : place.category}
-          </Badge>
-          <p
-            className="text-[13px] font-medium tabular-nums text-ink-muted"
+    <motion.article
+      layout
+      initial={{ opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.96 }}
+      transition={{ duration: 0.4, delay: Math.min(index, 8) * 0.04, ease: [0.22, 1, 0.36, 1] }}
+      whileHover={{ y: -6 }}
+      className="group flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-[0_10px_30px_-18px_rgba(63,28,20,0.45)] ring-1 ring-sand-200 transition-shadow hover:shadow-[0_24px_50px_-24px_rgba(63,28,20,0.55)]"
+    >
+      <div className="relative h-40 overflow-hidden sm:h-44">
+        {photo ? (
+          <img
+            src={photo.srcSmall}
+            alt=""
+            loading="lazy"
+            style={{ objectPosition: focus(place.id) }}
+            className="h-full w-full object-cover transition duration-700 group-hover:scale-110"
+          />
+        ) : (
+          <div className="h-full w-full bg-gradient-to-br from-forest-200 to-marigold-200" />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+        <span
+          className={cx(
+            'absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold shadow-sm',
+            CATEGORY_TINT[place.category] || 'bg-white text-ink',
+          )}
+        >
+          <Icon aria-hidden className="h-3.5 w-3.5" />
+          {cat ? t(`cat_${cat.value}`) : place.category}
+        </span>
+        {Number.isFinite(km) && (
+          <span
             title={t('distance_title', { origin: origin.label })}
+            className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-ink shadow-sm backdrop-blur"
           >
+            <Navigation aria-hidden className="h-3 w-3 text-forest-600" />
             <span className="sr-only">{t('distance')}</span>
             {formatKm(km)}
+          </span>
+        )}
+        <div className="absolute inset-x-3 bottom-3">
+          <h3 className="font-display text-xl font-semibold leading-tight text-white drop-shadow">{place.name}</h3>
+          <p className="mt-0.5 flex items-center gap-1 text-xs text-white/85">
+            <MapPin aria-hidden className="h-3 w-3" /> {place.area}
           </p>
         </div>
+      </div>
 
-        <h3 id={headingId} className="mt-3 text-[17px] font-semibold leading-snug tracking-tight text-ink">
-          {place.name}
-        </h3>
-        <p className="mt-1 flex items-start gap-1.5 text-[13px] text-ink-subtle">
-          <MapPin aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>{place.area}</span>
-        </p>
+      <div className="flex flex-1 flex-col p-4">
+        <p className="text-sm leading-6 text-ink-muted">{place.summary}</p>
 
-        <p className="mt-3 text-sm leading-6 text-ink-muted">{place.summary}</p>
-
-        <dl className="mt-4 space-y-2 border-t border-line pt-4 text-[13px] leading-5">
-          <div className="flex gap-2">
-            <dt className="flex shrink-0 items-center gap-1.5 text-ink-subtle">
-              <Clock aria-hidden className="h-3.5 w-3.5" />
-              <span className="sr-only">{t('time_needed')}</span>
-            </dt>
-            <dd className="text-ink">{dashed(place.time_needed)}</dd>
-          </div>
+        <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
+          {place.time_needed && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-sand-50 px-2.5 py-1 text-ink-muted ring-1 ring-sand-200">
+              <Clock aria-hidden className="h-3 w-3" />
+              <span className="sr-only">{t('time_needed')}: </span>
+              {dashed(place.time_needed)}
+            </span>
+          )}
           {place.best_time && (
-            <div className="flex gap-2">
-              <dt className="flex shrink-0 items-center gap-1.5 text-ink-subtle">
-                <Sun aria-hidden className="h-3.5 w-3.5" />
-                <span className="sr-only">{t('best_time')}</span>
-              </dt>
-              <dd className="text-ink">
-                <span className="text-ink-subtle">{t('best')}</span>
-                {dashed(place.best_time)}
-              </dd>
-            </div>
+            <span className="inline-flex items-center gap-1 rounded-full bg-sand-50 px-2.5 py-1 text-ink-muted ring-1 ring-sand-200">
+              <CalendarRange aria-hidden className="h-3 w-3" />
+              {t('best')}
+              {dashed(place.best_time)}
+            </span>
           )}
-          {place.tip && (
-            <div className="flex gap-2">
-              <dt className="flex shrink-0 pt-0.5 text-marigold-700">
-                <Lightbulb aria-hidden className="h-3.5 w-3.5" />
-                <span className="sr-only">{t('tip')}</span>
-              </dt>
-              <dd className="text-ink-muted">{place.tip}</dd>
-            </div>
+          {place.good_for?.includes('kids') && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-olive-50 px-2.5 py-1 font-medium text-olive-700 ring-1 ring-olive-200">
+              <Baby aria-hidden className="h-3 w-3" /> {t('good_kids')}
+            </span>
           )}
-        </dl>
+          {place.good_for?.includes('elders') && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-forest-50 px-2.5 py-1 font-medium text-forest-700 ring-1 ring-forest-200">
+              <HeartHandshake aria-hidden className="h-3 w-3" /> {t('good_elders')}
+            </span>
+          )}
+        </div>
 
-        {place.good_for?.length > 0 && (
-          <ul aria-label={t('good_for')} className="mt-4 flex flex-wrap gap-1.5">
-            {place.good_for
-              .filter((g) => GOOD_FOR.includes(g))
-              .map((g) => (
-                <li key={g}>
-                  <Badge tone="brand">{t(`good_${g}`)}</Badge>
-                </li>
-              ))}
-          </ul>
+        {place.tip && (
+          <div className="mt-2">
+            <button
+              type="button"
+              onClick={() => setTipOpen((o) => !o)}
+              aria-expanded={tipOpen}
+              className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-marigold-700 hover:text-marigold-800"
+            >
+              <Lightbulb aria-hidden className="h-3.5 w-3.5" /> {t('show_tip')}
+            </button>
+            <motion.div
+              initial={false}
+              animate={{ height: tipOpen ? 'auto' : 0, opacity: tipOpen ? 1 : 0 }}
+              className="overflow-hidden text-xs leading-5 text-ink-muted"
+            >
+              <p className="rounded-xl bg-marigold-50 p-2.5">{place.tip}</p>
+            </motion.div>
+          </div>
         )}
-      </div>
 
-      <div className="flex gap-2 border-t border-line px-5 py-3.5">
-        <ButtonLink
-          href={directions}
-          target="_blank"
-          rel="noopener noreferrer"
-          size="sm"
-          variant="secondary"
-          aria-label={t('directions_label', { name: place.name })}
-          className="flex-1"
-        >
-          <Navigation aria-hidden />
-          {t('directions')}
-        </ButtonLink>
-        <ButtonLink
-          href={mapsUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          size="sm"
-          variant="ghost"
-          aria-label={t('open_maps_label', { name: place.name })}
-          className="flex-1"
-        >
-          <ExternalLink aria-hidden />
-          {t('open_maps')}
-        </ButtonLink>
+        <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
+          <a
+            href={directions}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={t('directions_label', { name: place.name })}
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-forest-700 px-3 text-sm font-medium text-white transition hover:bg-forest-800"
+          >
+            <Navigation aria-hidden className="h-4 w-4" /> {t('directions')}
+          </a>
+          <a
+            href={mapsUrl}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={t('open_maps_label', { name: place.name })}
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-sand-50 px-3 text-sm font-medium text-ink ring-1 ring-sand-200 transition hover:bg-sand-100"
+          >
+            <SquareArrowOutUpRight aria-hidden className="h-4 w-4" /> {t('open_maps')}
+          </a>
+        </div>
       </div>
-    </Card>
+    </motion.article>
   )
 }
 
 export function PlaceCardSkeleton() {
   return (
-    <Card className="flex flex-col">
-      <div className="p-5">
-        <div className="flex items-center justify-between">
-          <Skeleton className="h-5 w-20" />
-          <Skeleton className="h-4 w-12" />
+    <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-sand-200">
+      <Skeleton className="h-40 w-full rounded-none sm:h-44" />
+      <div className="space-y-3 p-4">
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-4/5" />
+        <div className="flex gap-2">
+          <Skeleton className="h-6 w-20 rounded-full" />
+          <Skeleton className="h-6 w-24 rounded-full" />
         </div>
-        <Skeleton className="mt-4 h-5 w-3/4" />
-        <Skeleton className="mt-2 h-3.5 w-1/2" />
-        <Skeleton className="mt-4 h-3.5 w-full" />
-        <Skeleton className="mt-2 h-3.5 w-full" />
-        <Skeleton className="mt-2 h-3.5 w-2/3" />
-        <div className="mt-4 space-y-2 border-t border-line pt-4">
-          <Skeleton className="h-3.5 w-1/3" />
-          <Skeleton className="h-3.5 w-1/2" />
+        <div className="grid grid-cols-2 gap-2 pt-2">
+          <Skeleton className="h-11" />
+          <Skeleton className="h-11" />
         </div>
       </div>
-      <div className="flex gap-2 border-t border-line px-5 py-3.5">
-        <Skeleton className="h-8 flex-1 rounded-lg" />
-        <Skeleton className="h-8 flex-1 rounded-lg" />
-      </div>
-    </Card>
+    </div>
   )
 }

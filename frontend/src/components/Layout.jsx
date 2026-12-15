@@ -1,4 +1,4 @@
-import { CalendarDays, Images, KeyRound, MapPinned, Rotate3d, SquareArrowOutUpRight } from 'lucide-react'
+import { CalendarDays, DoorOpen, KeyRound, Map as MapIcon, MapPinned, SquareArrowOutUpRight } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useT } from '../lib/i18n'
 import Concierge, { AskButton } from './Concierge'
@@ -8,14 +8,14 @@ import { Badge, cx } from './ui'
 
 export const NAV = [
   { to: '/', key: 'nav_book', icon: CalendarDays, end: true },
-  { to: '/tour', key: 'nav_tour', icon: Rotate3d },
-  { to: '/gallery', key: 'nav_photos', icon: Images },
+  { to: '/map', key: 'nav_map', icon: MapIcon },
+  { to: '/house', key: 'nav_house', icon: DoorOpen },
   { to: '/nearby', key: 'nav_nearby', icon: MapPinned },
 ]
 
 const STRINGS = {
   en: {
-    nav_book: 'Book a Stay', nav_tour: '3D Tour', nav_photos: 'Photos', nav_nearby: 'Nearby Guide',
+    nav_book: 'Book a Stay', nav_map: '3D Map', nav_house: 'House Tour', nav_nearby: 'Nearby Guide',
     subtitle: 'Farmhouse · Ahmedabad', home: '74, Vrindavan home', skip: 'Skip to content',
     owner: 'Owner', owner_area: 'Owner area', main: 'Main', footer: 'Footer',
     tagline: 'a family farmhouse near Ahmedabad, shared with the people we love',
@@ -23,7 +23,7 @@ const STRINGS = {
     share_text: 'Book a stay at 74, Vrindavan, our family farmhouse near Ahmedabad: {url}/',
   },
   hi: {
-    nav_book: 'बुकिंग', nav_tour: '3D टूर', nav_photos: 'फ़ोटो', nav_nearby: 'आस-पास घूमें',
+    nav_book: 'बुकिंग', nav_map: '3D मैप', nav_house: 'घर का टूर', nav_nearby: 'आस-पास घूमें',
     subtitle: 'फ़ार्महाउस · अहमदाबाद', home: '74, Vrindavan होम', skip: 'मुख्य सामग्री पर जाएँ',
     owner: 'मालिक', owner_area: 'मालिक का पेज', main: 'मुख्य', footer: 'फ़ुटर',
     tagline: 'अहमदाबाद के पास एक पारिवारिक फ़ार्महाउस, अपनों के साथ बाँटने के लिए',
@@ -31,7 +31,7 @@ const STRINGS = {
     share_text: '74, Vrindavan में ठहरने के लिए बुक करें, अहमदाबाद के पास हमारा पारिवारिक फ़ार्महाउस: {url}/',
   },
   gu: {
-    nav_book: 'બુકિંગ', nav_tour: '3D ટૂર', nav_photos: 'ફોટા', nav_nearby: 'આસપાસ ફરો',
+    nav_book: 'બુકિંગ', nav_map: '3D નકશો', nav_house: 'ઘરની ટૂર', nav_nearby: 'આસપાસ ફરો',
     subtitle: 'ફાર્મહાઉસ · અમદાવાદ', home: '74, Vrindavan હોમ', skip: 'મુખ્ય સામગ્રી પર જાઓ',
     owner: 'માલિક', owner_area: 'માલિકનું પેજ', main: 'મુખ્ય', footer: 'ફૂટર',
     tagline: 'અમદાવાદ નજીક એક પારિવારિક ફાર્મહાઉસ, આપણા સ્વજનો સાથે વહેંચવા માટે',
@@ -70,7 +70,7 @@ const isOwnerPath = (p) => p.startsWith('/admin') || p.startsWith('/review')
 function DesktopNav() {
   const t = useT(STRINGS)
   return (
-    <nav aria-label={t('main')} className="hidden items-center gap-3 md:flex lg:gap-7">
+    <nav aria-label={t('main')} className="hidden items-center gap-4 lg:flex xl:gap-7">
       {NAV.map(({ to, key, end, icon: Icon }) => (
         <NavLink
           key={to}
@@ -96,7 +96,7 @@ function MobileTabBar() {
   return (
     <nav
       aria-label={t('main')}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
     >
       <ul className="mx-auto grid max-w-md grid-cols-4">
         {NAV.map(({ to, key, icon: Icon, end }) => (
@@ -170,7 +170,7 @@ export function Layout({ children }) {
   const t = useT(STRINGS)
 
   return (
-    <div className={cx('relative flex min-h-dvh flex-col', !owner && 'pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0')}>
+    <div className={cx('relative flex min-h-dvh flex-col', !owner && 'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0')}>
       <a
         href="#main"
         className="sr-only z-[80] rounded-lg bg-surface px-4 py-2 text-sm font-medium text-ink shadow-md focus:not-sr-only focus:fixed focus:left-4 focus:top-3"

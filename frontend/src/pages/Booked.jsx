@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Check, Copy, Mail, MapPinned, Rotate3d } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Copy, Mail, DoorOpen, MapPinned } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import ShareWhatsApp from '../components/ShareWhatsApp'
@@ -27,8 +27,8 @@ const STRINGS = {
     wait_heading: 'While you wait',
     nearby_title: 'Explore nearby places',
     nearby_desc: 'Stepwells, temples, lakes and day trips around Ahmedabad.',
-    tour_title: 'Take the 3D tour',
-    tour_desc: 'Walk through an illustrative 3D model of the house.',
+    tour_title: 'Walk through the house',
+    tour_desc: 'A room-by-room tour, plus a 3D map of the area.',
     back: 'Back to calendar',
     reference: 'Reference',
     copied_aria: 'Reference copied',
@@ -65,8 +65,8 @@ const STRINGS = {
     wait_heading: 'जवाब आने तक',
     nearby_title: 'आस-पास की जगहें देखें',
     nearby_desc: 'अहमदाबाद के आस-पास बावड़ियाँ, मंदिर, झीलें और एक दिन की सैर।',
-    tour_title: '3D टूर देखें',
-    tour_desc: 'घर के 3D मॉडल में घूमकर देखें (सिर्फ़ अंदाज़े के लिए)।',
+    tour_title: 'घर के अंदर घूमें',
+    tour_desc: 'कमरा-दर-कमरा टूर, साथ में इलाके का 3D मैप।',
     back: 'कैलेंडर पर वापस',
     reference: 'रेफ़रेंस',
     copied_aria: 'रेफ़रेंस कॉपी हो गया',
@@ -103,8 +103,8 @@ const STRINGS = {
     wait_heading: 'જવાબ આવે ત્યાં સુધી',
     nearby_title: 'આસપાસની જગ્યાઓ જુઓ',
     nearby_desc: 'અમદાવાદની આસપાસ વાવ, મંદિરો, તળાવો અને એક દિવસની ટ્રિપ.',
-    tour_title: '3D ટૂર જુઓ',
-    tour_desc: 'ઘરના 3D મૉડલમાં ફરીને જુઓ (ફક્ત અંદાજ માટે).',
+    tour_title: 'ઘરની અંદર ફરો',
+    tour_desc: 'રૂમે-રૂમ ટૂર, સાથે વિસ્તારનો 3D નકશો.',
     back: 'કૅલેન્ડર પર પાછા',
     reference: 'રેફરન્સ',
     copied_aria: 'રેફરન્સ કૉપી થઈ ગયો',
@@ -272,8 +272,8 @@ export default function Booked() {
             </li>
             <li>
               <NextCard
-                to="/tour"
-                icon={Rotate3d}
+                to="/house"
+                icon={DoorOpen}
                 title={t('tour_title')}
                 description={t('tour_desc')}
               />

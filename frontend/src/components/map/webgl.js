@@ -1,6 +1,6 @@
 /*
-  WebGL support check, kept free of three.js so the page can decide whether to
-  download the 3D chunk at all. three.js r163+ renders with WebGL 2 only.
+  WebGL support check, so the 3D map page can decide whether to
+  download the map chunk at all. MapLibre GL 5 renders with WebGL 2.
 */
 
 let cached = null
