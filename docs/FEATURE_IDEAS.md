@@ -107,6 +107,8 @@ Why it is built this way:
 2. **Fill in the facts.** Edit `backend/app/data/property.md` with real details: check-in and check-out times, how many guests fit, house rules and what to bring. The assistant can only share what is written there.
 3. **Restart the server.** The **Ask** chat switches from quick offline answers to Claude, which checks the live calendar with its own tools before it answers, and **Polish with AI** shows up under the rejection reason box.
 
+**Free option: Google Gemini.** Create a key at https://aistudio.google.com/apikey (sign in with a Google account, press "Get API key") and add `GEMINI_API_KEY=...` to `backend/.env` or the hosting dashboard. When no Claude key is set, the chat uses Gemini with the same calendar and places tools. `AI_PROVIDER=gemini` forces it even when a Claude key exists, and `GEMINI_MODEL` (default `gemini-3.5-flash`) picks the model. The owner's "polish my reason" button works with Gemini too; the AI touches in emails stay Claude-only. Check Google's current free-tier limits when you create the key.
+
 Without a key the **Ask** button still works: a built-in helper answers common questions (free dates, free weekends, a specific stay, how booking works, places nearby) from the live calendar, in English. Set `AI_ASSISTANT=off` to hide the chat completely.
 
 ### What it costs

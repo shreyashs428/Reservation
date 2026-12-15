@@ -57,6 +57,7 @@ docker run -p 8000:8000 -v vrindavan-data:/data --env-file backend/.env vrindava
    - `ADMIN_PASSWORD`: a long random string
    - `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER`, `SMTP_PASSWORD` (a Gmail app password), `MAIL_FROM`
    - Optional, for the AI chat: `ANTHROPIC_API_KEY` (from the Claude Console). Without it the chat answers with the built-in offline helper. See [Turn it on](docs/FEATURE_IDEAS.md#turn-it-on).
+   - Free alternative for the AI chat: `GEMINI_API_KEY` from Google AI Studio (https://aistudio.google.com/apikey, sign in with a Google account and press "Get API key"). It is used when no Claude key is set; `AI_PROVIDER=gemini` forces it. `GEMINI_MODEL` defaults to `gemini-3.5-flash`.
 
 ## Pages
 

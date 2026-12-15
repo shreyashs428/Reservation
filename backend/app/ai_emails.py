@@ -53,8 +53,8 @@ def _first_name(full_name: str) -> str:
 
 
 def enabled() -> bool:
-    """The email extras follow the assistant switch (AI_ASSISTANT / an API key)."""
-    return settings.assistant_enabled
+    """The email extras follow the assistant switch (AI_ASSISTANT / an API key). They use Claude only."""
+    return settings.assistant_enabled and settings.provider != "gemini"
 
 
 async def _run(purpose: str, fn, *args) -> Any:

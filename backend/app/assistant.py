@@ -29,6 +29,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .attractions import CITY_CENTRE, distance_km, load_attractions
+from . import gemini
 from .concierge_tools import TOOLS, run_tool
 from .config import settings
 from .errors import AppError
@@ -467,6 +468,9 @@ def chat(db: Session, messages: list[dict[str, str]], lang: str = "en") -> ChatA
         {"type": "text", "text": volatile_context(db, today(), lang)},
     ]
     db.rollback()  # end the read-only transaction so no connection is held while the model works
+    if settings.provider == "gemini":
+        data, steps = gemini.chat(db, "\n\n".join(b["text"] for b in system), messages, MAX_TOOL_ROUNDS)
+        return _finish(db, data, steps, lang)
     convo: list[dict[str, Any]] = list(messages)
     steps: list[str] = []
     for _ in range(MAX_TOOL_ROUNDS):
@@ -495,7 +499,11 @@ def chat(db: Session, messages: list[dict[str, str]], lang: str = "en") -> ChatA
     else:
         log.warning("chat: still calling tools after %s rounds", MAX_TOOL_ROUNDS)
         raise AppError(502, "AI_UNAVAILABLE", MSG_UNAVAILABLE)
-    data = _json_output(response, "chat")
+    return _finish(db, _json_output(response, "chat"), steps, lang)
+
+
+def _finish(db: Session, data: dict[str, Any] | None, steps: list[str], lang: str) -> ChatAnswer:
+    """Turn the model's answer fields into a ChatAnswer, re-checking any suggested stay."""
     if data is None:
         return ChatAnswer(REFUSAL_REPLIES[lang], None, steps)
     reply = _clean_reply(data.get("reply"))
@@ -538,6 +546,11 @@ def polish_reason(note: str, check_in: date, check_out: date) -> str:
     nights = (check_out - check_in).days
     stay = f"{_day(check_in)} to {_day(check_out)} ({nights} night{'' if nights == 1 else 's'})"
     content = f"<stay>{settings.property_name}, {stay}</stay>\n<owner_note>\n{note}\n</owner_note>"
+    if settings.provider == "gemini":
+        text = gemini.polish(polish_instructions(), content)
+        if text is None:
+            raise AppError(422, "AI_DECLINED", MSG_POLISH_DECLINED)
+        return _clean_polished(text)
     response = _create(
         "polish",
         system=polish_instructions(),
