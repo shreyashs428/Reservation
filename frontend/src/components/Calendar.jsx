@@ -194,6 +194,7 @@ export default function Calendar({
   onChange,
   onReject,
   loading = false,
+  focusRequest = null,
   className,
 }) {
   const t = useT(STRINGS)
@@ -332,11 +333,27 @@ export default function Calendar({
     focusPending.current = true
   }
 
+  // Another part of the page asked to show a day (the check-in and check-out boxes): bring its month
+  // into view and focus it without moving the page, which is already scrolling here.
+  const quietFocus = useRef(false)
+  useEffect(() => {
+    if (!focusRequest?.date) return
+    const d = clampDate(focusRequest.date, today, maxDate)
+    const m = monthIndex(d)
+    if (m < offset || m > offset + monthsShown - 1) setView(m)
+    setFocusDate(d)
+    focusPending.current = true
+    quietFocus.current = true
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusRequest?.n])
+
   // Move DOM focus after a keyboard move has rendered (the month may have changed).
   useEffect(() => {
     if (!focusPending.current) return
     focusPending.current = false
-    dayRefs.current.get(iso(focusDate))?.focus()
+    const preventScroll = quietFocus.current
+    quietFocus.current = false
+    dayRefs.current.get(iso(focusDate))?.focus({ preventScroll })
   })
 
   // Exactly one day is reachable with Tab.
@@ -402,7 +419,14 @@ export default function Calendar({
         className="relative flex h-11 p-0.5 sm:h-12"
         onMouseEnter={() => setHover(d)}
       >
-        {band && <span aria-hidden className={cx('absolute inset-y-0.5 bg-[#f4ded0]', band)} />}
+        {band && (
+          <span
+            key={end ? `${iso(start)}-${iso(end)}` : 'preview'}
+            aria-hidden
+            className={cx('absolute inset-y-0.5 bg-[#f4ded0]', band, end && 'band-sweep')}
+            style={end ? { animationDelay: `${Math.max(0, nightsBetween(start, d)) * 90 + (isStart ? 0 : 45)}ms` } : undefined}
+          />
+        )}
         <button
           ref={(el) => {
             if (el) dayRefs.current.set(i.key, el)
@@ -419,6 +443,7 @@ export default function Calendar({
           className={cx(
             'relative z-10 flex h-full w-full items-center justify-center rounded-lg text-sm tabular-nums transition-colors duration-150 focus-visible:z-20',
             actionable ? 'cursor-pointer' : 'cursor-not-allowed',
+            (isStart || isEnd) && 'day-pop',
             tone,
           )}
         >

@@ -309,7 +309,7 @@ export default function BookingForm({
       </AnimatePresence>
 
       <div className="pt-1">
-        <Button type="submit" size="lg" block loading={submitting} disabled={!ready}>
+        <Button type="submit" size="lg" block loading={submitting} disabled={!ready} className="btn-glow">
           {submitting ? (
             t('sending')
           ) : ready ? (

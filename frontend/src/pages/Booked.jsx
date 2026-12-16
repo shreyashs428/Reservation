@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Check, Copy, Mail, DoorOpen, MapPinned } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
+import Confetti from '../components/Confetti'
 import ShareWhatsApp from '../components/ShareWhatsApp'
 import Ticket from '../components/Ticket'
 import { Badge, Button, ButtonLink, Card, Page, StatusPill, cx } from '../components/ui'
@@ -180,6 +181,8 @@ export default function Booked() {
 
   return (
     <Page className="container-page py-10 sm:py-16">
+      {/* Only straight after sending a request, not when the page is opened from a link. */}
+      {booking && state?.booking && <Confetti />}
       <div className="mx-auto max-w-2xl">
         <motion.header initial="hidden" animate="show" className="flex flex-col items-center text-center">
           <motion.span

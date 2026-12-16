@@ -261,3 +261,159 @@ img[data-failed] {
 :where(picture):has(> img[data-failed]) {
   background-image: linear-gradient(135deg, #3d4f35 0%, #6f5a3f 55%, #98452e 100%);
 }
+
+/* ---------- Motion and polish ---------- */
+
+/* Shimmering placeholder while something loads. */
+.shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: rgb(232 222 205 / 0.7);
+}
+.shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.65), transparent);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
+
+/* A day that was just picked in the calendar pops once. */
+.day-pop {
+  animation: day-pop 0.42s cubic-bezier(.2, .9, .3, 1.4);
+}
+@keyframes day-pop {
+  0% { transform: scale(.82); }
+  55% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+/* The stay range fills in from check-in to check-out. */
+.band-sweep {
+  transform-origin: left center;
+  animation: band-sweep 0.32s cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes band-sweep {
+  from { transform: scaleX(0); opacity: .4; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+/* Frosted glass for the header and key cards. */
+.glass {
+  background-color: rgb(255 253 249 / 0.78);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  backdrop-filter: saturate(1.4) blur(14px);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background-color: rgb(255 253 249 / 0.97); }
+}
+
+/* Soft warm glow behind the main buttons. */
+.btn-glow {
+  position: relative;
+  isolation: isolate;
+}
+.btn-glow::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(60% 80% at 50% 60%, rgb(207 161 74 / 0.55), rgb(152 69 46 / 0.35) 55%, transparent 75%);
+  filter: blur(12px);
+  opacity: .7;
+  transition: opacity .25s ease, transform .25s ease;
+  pointer-events: none;
+}
+.btn-glow:hover::before,
+.btn-glow:focus-visible::before {
+  opacity: 1;
+  transform: scale(1.06);
+}
+.btn-glow:disabled::before {
+  opacity: 0;
+}
+
+/* Warm light behind the booking area so the glass cards have something to show. */
+.aurora {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.aurora::before,
+.aurora::after {
+  content: '';
+  position: absolute;
+  width: 46rem;
+  height: 46rem;
+  border-radius: 9999px;
+  filter: blur(80px);
+  opacity: .45;
+}
+@media (max-width: 639px) {
+  .aurora::before,
+  .aurora::after {
+    width: 26rem;
+    height: 26rem;
+    filter: blur(56px);
+  }
+}
+.aurora::before {
+  left: -14rem;
+  top: -8rem;
+  background: radial-gradient(circle, #f1cfa0, transparent 65%);
+}
+.aurora::after {
+  right: -16rem;
+  bottom: -12rem;
+  background: radial-gradient(circle, #e7b8a3, transparent 65%);
+}
+
+/* Chat assistant: typing dots and a gentle pulse on the open button. */
+.typing-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: .35;
+  animation: typing-dot 1.1s ease-in-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: .16s; }
+.typing-dot:nth-child(3) { animation-delay: .32s; }
+@keyframes typing-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: .35; }
+  30% { transform: translateY(-4px); opacity: .9; }
+}
+.chat-pulse {
+  position: relative;
+}
+.chat-pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 0 rgb(152 69 46 / 0.45);
+  animation: chat-pulse 2.6s ease-out 1.2s 6;
+  pointer-events: none;
+}
+@keyframes chat-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(152 69 46 / 0.45); }
+  70%, 100% { box-shadow: 0 0 0 14px rgb(152 69 46 / 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer::after,
+  .typing-dot,
+  .chat-pulse::after,
+  .day-pop,
+  .band-sweep {
+    animation: none !important;
+  }
+  .band-sweep { transform: none; opacity: 1; }
+  .typing-dot { opacity: .6; }
+}

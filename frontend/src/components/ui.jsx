@@ -14,7 +14,7 @@ export const cx = (...c) => c.filter(Boolean).join(' ')
 /* ---------- Buttons ---------- */
 const BUTTON_VARIANTS = {
   primary:
-    'bg-forest-700 text-white shadow-xs hover:bg-forest-800 enabled:hover:shadow-md active:bg-forest-900 disabled:bg-[#e9dfd5] disabled:text-[#60564b] disabled:shadow-none',
+    'bg-forest-700 text-white shadow-[0_6px_18px_-8px_rgb(152_69_46/0.7)] hover:bg-forest-800 enabled:hover:shadow-[0_10px_26px_-8px_rgb(152_69_46/0.75)] active:bg-forest-900 disabled:bg-[#e9dfd5] disabled:text-[#60564b] disabled:shadow-none',
   secondary:
     'bg-surface text-ink shadow-xs ring-1 ring-inset ring-line hover:bg-[#f2eadf] hover:ring-[#d7bcac] active:bg-sand-100 disabled:text-sand-500 disabled:ring-line',
   accent:
@@ -412,7 +412,7 @@ export function Spinner({ className, label }) {
 }
 
 export function Skeleton({ className }) {
-  return <div aria-hidden className={cx('animate-pulse rounded-md bg-sand-200/70', className)} />
+  return <div aria-hidden className={cx('shimmer rounded-md', className)} />
 }
 
 export function EmptyState({ icon: Icon, title, description, action, className }) {
@@ -602,10 +602,9 @@ export function Page({ children, className }) {
     <motion.main
       id="main"
       tabIndex={-1}
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0, transition: { duration: 0.38, ease: [0.22, 1, 0.36, 1] } }}
+      exit={{ opacity: 0, y: -10, transition: { duration: 0.18, ease: [0.4, 0, 1, 1] } }}
       className={cx('outline-none', className)}
     >
       {children}

@@ -2,25 +2,12 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Info, Map as MapIcon, Pause, Play } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ButtonLink, Card, Page, PageHeader, cx } from '../components/ui'
-import { PHOTOS } from '../data/photos'
+import { TOUR_ROOMS as ROOMS } from '../data/tour'
 import { useT } from '../lib/i18n'
 import { useConfig } from '../lib/useConfig'
 
 const SLIDE_MS = 6500
 
-/* Rooms in walking order. `plan` places each room on the little floor plan (a 100 x 70 grid). */
-const ROOMS = [
-  { id: 'arrive', photo: PHOTOS.exterior, plan: [36, 58, 28, 10] },
-  { id: 'door', photo: PHOTOS.door, plan: [44, 48, 12, 8] },
-  { id: 'verandah', photo: PHOTOS.verandah, plan: [8, 40, 84, 8] },
-  { id: 'living', photo: PHOTOS.living, plan: [30, 14, 40, 26] },
-  { id: 'dining', photo: PHOTOS.dining, plan: [70, 14, 22, 14] },
-  { id: 'kitchen', photo: PHOTOS.kitchen, plan: [70, 28, 22, 12] },
-  { id: 'bedroom', photo: PHOTOS.bedroom, plan: [8, 4, 22, 22] },
-  { id: 'bathroom', photo: PHOTOS.bathroom, plan: [8, 26, 22, 14] },
-  { id: 'nook', photo: PHOTOS.nook, plan: [30, 4, 40, 10] },
-  { id: 'garden', photo: PHOTOS.sunset, plan: [70, 4, 22, 10] },
-]
 
 const STRINGS = {
   en: {

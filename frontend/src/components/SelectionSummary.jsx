@@ -7,6 +7,9 @@
     onClear       () => void; when given, a "Clear dates" button appears once a day is picked
     startLabel    default "Check-in"
     endLabel      default "Check-out"
+    onPickStart   () => void; when given, the check-in box is a button (the booking page takes you to the calendar)
+    onPickEnd     () => void; the same for the check-out box
+    nudge         true to point out that the check-in has to be picked first
 */
 import { motion } from 'framer-motion'
 import { Moon, X } from 'lucide-react'
@@ -23,6 +26,8 @@ const STRINGS = {
     now_pick: 'Now choose the {label} day',
     none: 'No dates selected yet',
     clear: 'Clear dates',
+    pick_on_calendar: '{label}: {value}. Choose on the calendar',
+    checkin_first: 'Pick your check-in day on the calendar first',
   },
   hi: {
     ...COMMON.hi,
@@ -32,6 +37,8 @@ const STRINGS = {
     now_pick: 'अब {label} का दिन चुनें',
     none: 'अभी कोई तारीख़ नहीं चुनी गई',
     clear: 'तारीख़ें हटाएँ',
+    pick_on_calendar: '{label}: {value}। कैलेंडर पर चुनें',
+    checkin_first: 'पहले कैलेंडर पर चेक-इन का दिन चुनें',
   },
   gu: {
     ...COMMON.gu,
@@ -41,14 +48,35 @@ const STRINGS = {
     now_pick: 'હવે {label}નો દિવસ પસંદ કરો',
     none: 'હજી કોઈ તારીખ પસંદ કરી નથી',
     clear: 'તારીખો હટાવો',
+    pick_on_calendar: '{label}: {value}. કૅલેન્ડર પર પસંદ કરો',
+    checkin_first: 'પહેલાં કૅલેન્ડર પર ચેક-ઇનનો દિવસ પસંદ કરો',
   },
 }
 
-function Tile({ label, date, active, side }) {
+function Tile({ label, date, active, side, onPick }) {
   const t = useT(STRINGS)
   const { fmt } = useDates()
+  const value = date ? fmt(date, 'EEEE d MMMM') : t('add_date')
   return (
-    <div className={cx('relative min-w-0 px-4 py-3', side === 'right' && 'border-l border-line')}>
+    <div
+      className={cx(
+        'group relative min-w-0 px-4 py-3',
+        side === 'right' && 'border-l border-line',
+        onPick && 'transition-colors duration-150 hover:bg-[#f7efe6]',
+        onPick && (side === 'left' ? 'rounded-l-xl' : 'rounded-r-xl'),
+      )}
+    >
+      {onPick && (
+        <button
+          type="button"
+          onClick={onPick}
+          aria-label={t('pick_on_calendar', { label, value })}
+          className={cx(
+            'absolute inset-0 z-10 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-forest-700',
+            side === 'left' ? 'rounded-l-xl' : 'rounded-r-xl',
+          )}
+        />
+      )}
       {active && (
         <span
           aria-hidden
@@ -72,7 +100,17 @@ function Tile({ label, date, active, side }) {
   )
 }
 
-export default function SelectionSummary({ start, end, onClear, startLabel: startProp, endLabel: endProp, className }) {
+export default function SelectionSummary({
+  start,
+  end,
+  onClear,
+  onPickStart,
+  onPickEnd,
+  nudge = false,
+  startLabel: startProp,
+  endLabel: endProp,
+  className,
+}) {
   const t = useT(STRINGS)
   const startLabel = startProp || t('check_in')
   const endLabel = endProp || t('check_out')
@@ -82,12 +120,22 @@ export default function SelectionSummary({ start, end, onClear, startLabel: star
   return (
     <div className={className}>
       <dl className="relative grid grid-cols-2 rounded-xl border border-line-strong bg-surface shadow-xs">
-        <Tile label={startLabel} date={start} active={active === 'start'} side="left" />
-        <Tile label={endLabel} date={end} active={active === 'end'} side="right" />
+        <Tile label={startLabel} date={start} active={active === 'start'} side="left" onPick={onPickStart} />
+        <Tile label={endLabel} date={end} active={active === 'end'} side="right" onPick={onPickEnd} />
       </dl>
       <div className="mt-2 flex min-h-10 flex-wrap items-center justify-between gap-x-3">
-        <p className="text-sm text-ink-muted">
-          {nights ? (
+        <p className={cx('text-sm', nudge && !start ? 'font-semibold text-forest-800' : 'text-ink-muted')} aria-live="polite">
+          {nudge && !start ? (
+            <motion.span
+              key="nudge"
+              initial={{ opacity: 0, x: -6 }}
+              animate={{ opacity: 1, x: [-6, 4, -2, 0] }}
+              transition={{ duration: 0.4 }}
+              className="inline-block"
+            >
+              {t('checkin_first')}
+            </motion.span>
+          ) : nights ? (
             <span className="inline-flex items-center gap-1.5">
               <Moon aria-hidden className="h-3.5 w-3.5 text-forest-600" />
               <span className="font-medium text-ink">{t('nights', { n: nights })}</span>

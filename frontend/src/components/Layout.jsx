@@ -96,7 +96,7 @@ function MobileTabBar() {
   return (
     <nav
       aria-label={t('main')}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      className="glass fixed inset-x-0 bottom-0 z-40 border-t border-line/70 pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className="mx-auto grid max-w-md grid-cols-4">
         {NAV.map(({ to, key, icon: Icon, end }) => (
@@ -200,7 +200,7 @@ export function Layout({ children }) {
         {t('skip')}
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-md">
+      <header className="glass sticky top-0 z-40 border-b border-line/70 shadow-[0_6px_24px_-18px_rgb(66_51_27/0.45)]">
         <div className="container-page flex h-[74px] items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Logo subtitle={owner ? 'Owner area' : undefined} />

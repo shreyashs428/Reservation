@@ -39,7 +39,7 @@ export function AskButton() {
       aria-haspopup="dialog"
       aria-label={t('launcher_label', { name })}
       onClick={(e) => window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: e.currentTarget }))}
-      className="group inline-flex h-11 items-center gap-2 rounded-lg border border-[#e4cbbd] bg-[#faf1ea] px-3 text-sm font-bold text-forest-700 transition-colors hover:bg-[#f3e2d6] sm:px-4"
+      className="chat-pulse group inline-flex h-11 items-center gap-2 rounded-lg border border-[#e4cbbd] bg-[#faf1ea] px-3 text-sm font-bold text-forest-700 transition-colors hover:bg-[#f3e2d6] sm:px-4"
     >
       <Sparkles aria-hidden className="h-[17px] w-[17px] motion-safe:transition-transform motion-safe:group-hover:rotate-12" />
       <span>

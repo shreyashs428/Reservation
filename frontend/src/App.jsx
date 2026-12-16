@@ -2,7 +2,7 @@ import { AnimatePresence, MotionConfig } from 'framer-motion'
 import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Layout } from './components/Layout'
-import { Spinner } from './components/ui'
+import { Skeleton } from './components/ui'
 import Admin from './pages/Admin'
 import Booked from './pages/Booked'
 import Home from './pages/Home'
@@ -35,10 +35,25 @@ function useScrollOnNavigate(location) {
   }, [location.pathname, location.hash])
 }
 
+// Shimmering outline of a page while its code loads.
 function RouteFallback() {
   return (
-    <div className="grid min-h-[60vh] place-items-center">
-      <Spinner label="Loading page" />
+    <div className="container-page min-h-[60vh] py-10 sm:py-14">
+      <p role="status" className="sr-only">Loading page</p>
+      <div aria-hidden className="max-w-3xl">
+        <Skeleton className="h-3 w-28 rounded-full" />
+        <Skeleton className="mt-4 h-9 w-3/4 sm:h-11" />
+        <Skeleton className="mt-3 h-4 w-1/2" />
+      </div>
+      <div aria-hidden className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className={i === 2 ? 'hidden lg:block' : i === 1 ? 'hidden sm:block' : undefined}>
+            <Skeleton className="h-44 w-full rounded-2xl" />
+            <Skeleton className="mt-3 h-4 w-2/3" />
+            <Skeleton className="mt-2 h-4 w-1/2" />
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

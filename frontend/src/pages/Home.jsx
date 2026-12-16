@@ -19,6 +19,8 @@ import CalendarSkeleton from '../components/booking/CalendarSkeleton'
 import QuickPicks from '../components/booking/QuickPicks'
 import { checkInProblem, freeWeekends, parseIsoDate, stayProblem, useRuleText } from '../components/booking/rules'
 import { Alert, Button, Page, cx, fadeUp } from '../components/ui'
+import StatStrip from '../components/StatStrip'
+import { TOUR_STOP_COUNT } from '../data/tour'
 import { api } from '../lib/api'
 import { fromIso, iso } from '../lib/dates'
 import { COMMON, useDates, useLang, useT } from '../lib/i18n'
@@ -43,6 +45,11 @@ const STRINGS = {
     sc_tour_detail: 'Walk through the house',
     sc_nearby: 'Around Ahmedabad',
     sc_nearby_detail: 'Browse {n} places',
+    stat_window: 'days ahead you can book',
+    stat_nights: 'nights per stay, at most',
+    stat_rooms: 'stops on the house tour',
+    stat_places: 'places to visit nearby',
+    stats_label: 'The farmhouse at a glance',
     sc_nearby_plain: 'Browse nearby places',
     plan_eyebrow: 'Plan your visit',
     plan_title: 'Book your stay',
@@ -114,6 +121,11 @@ const STRINGS = {
     sc_tour_detail: 'घर के अंदर घूमें',
     sc_nearby: 'अहमदाबाद के आसपास',
     sc_nearby_detail: '{n} जगहें देखें',
+    stat_window: 'दिन पहले तक बुकिंग',
+    stat_nights: 'रातें, एक बार में ज़्यादा से ज़्यादा',
+    stat_rooms: 'घर के टूर में पड़ाव',
+    stat_places: 'आस-पास घूमने की जगहें',
+    stats_label: 'फ़ार्महाउस एक नज़र में',
     sc_nearby_plain: 'आसपास की जगहें देखें',
     plan_eyebrow: 'अपनी यात्रा की योजना',
     plan_title: 'अपना ठहराव बुक करें',
@@ -191,6 +203,11 @@ const STRINGS = {
     sc_tour_detail: 'ઘરની અંદર ફરો',
     sc_nearby: 'અમદાવાદની આસપાસ',
     sc_nearby_detail: '{n} જગ્યાઓ જુઓ',
+    stat_window: 'દિવસ અગાઉ સુધી બુકિંગ',
+    stat_nights: 'રાત, એક વારમાં વધુમાં વધુ',
+    stat_rooms: 'ઘરના ટૂરમાં પડાવ',
+    stat_places: 'આસપાસ ફરવાની જગ્યાઓ',
+    stats_label: 'ફાર્મહાઉસ એક નજરે',
     sc_nearby_plain: 'આસપાસની જગ્યાઓ જુઓ',
     plan_eyebrow: 'તમારી મુલાકાતનું આયોજન',
     plan_title: 'તમારું રોકાણ બુક કરો',
@@ -371,12 +388,35 @@ export default function Home() {
 
   const changeRange = (r) => {
     setRange(r)
+    setNudge(false)
     setServerError(null)
     setHint(
       r.start && !r.end
         ? { tone: 'info', key: 'hint_pick_checkout', n: config.max_nights }
         : null,
     )
+  }
+
+  // The check-in and check-out boxes take you to the calendar to pick there.
+  const goToCalendar = (date) => {
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    calendarRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+    if (date) setFocusRequest({ date, n: Date.now() })
+  }
+  const pickStart = () => {
+    setNudge(false)
+    goToCalendar(range.start || today)
+  }
+  const pickEnd = () => {
+    if (!range.start) {
+      setNudge(true)
+      goToCalendar(today)
+      return
+    }
+    setNudge(false)
+    // With both dates set, the next day tapped should set a new check-out, so keep only the check-in.
+    if (range.end) changeRange({ start: range.start, end: null })
+    goToCalendar(addDays(range.start, 1))
   }
 
   const submit = async (form) => {
@@ -418,6 +458,9 @@ export default function Home() {
 
   const dates = useDates()
   const [placeCount, setPlaceCount] = useState(null)
+  const [focusRequest, setFocusRequest] = useState(null)
+  const [nudge, setNudge] = useState(false)
+  const calendarRef = useRef(null)
   useEffect(() => {
     api.attractions().then((list) => setPlaceCount(list.length)).catch(() => {})
   }, [])
@@ -477,6 +520,8 @@ export default function Home() {
       <VisitLinks t={t} nextFree={nextFree} placeCount={placeCount} niceDate={dates.nice} />
 
       {/* ---------- Booking ---------- */}
+      <div className="relative isolate overflow-x-clip">
+      <div aria-hidden className="aurora" />
       <section id="book" ref={bookRef} aria-labelledby="book-title" tabIndex={-1} className="container-page scroll-mt-24 pb-6 pt-10 outline-none sm:pt-12">
         <div className="flex flex-wrap items-end justify-between gap-x-5">
           <SectionIntro
@@ -500,8 +545,9 @@ export default function Home() {
             initial="hidden"
             animate="show"
             custom={1}
+            ref={calendarRef}
             aria-labelledby="calendar-title"
-            className="rounded-2xl border border-line border-t-[3px] border-t-olive-500 bg-surface p-4 shadow-sm sm:p-6 lg:p-7"
+            className="glass scroll-mt-24 rounded-2xl border border-line/80 border-t-[3px] border-t-olive-500 p-4 shadow-[0_18px_40px_-24px_rgb(66_51_27/0.35)] sm:p-6 lg:p-7"
           >
             <CardTitle icon={CalendarDays} id="calendar-title" title={t('cal_title')} sub={t('cal_sub')} />
             <div className="mt-4">
@@ -533,6 +579,7 @@ export default function Home() {
                   onChange={changeRange}
                   onReject={(text) => setHint({ tone: 'warn', text })}
                   loading={loadingAvail}
+                  focusRequest={focusRequest}
                 />
               )}
 
@@ -552,7 +599,7 @@ export default function Home() {
             animate="show"
             custom={2}
             aria-labelledby="form-title"
-            className="rounded-2xl border border-line border-t-[3px] border-t-[#bb7d61] bg-surface p-4 shadow-sm sm:p-6 lg:sticky lg:top-24 lg:p-7"
+            className="glass rounded-2xl border border-line/80 border-t-[3px] border-t-[#bb7d61] p-4 shadow-[0_18px_40px_-24px_rgb(66_51_27/0.35)] sm:p-6 lg:sticky lg:top-24 lg:p-7"
           >
             <CardTitle icon={Users} id="form-title" title={t('form_title')} sub={t('form_sub')} />
             <SelectionSummary
@@ -560,6 +607,9 @@ export default function Home() {
               start={range.start}
               end={range.end}
               onClear={() => changeRange({ start: null, end: null })}
+              onPickStart={config && availReady ? pickStart : undefined}
+              onPickEnd={config && availReady ? pickEnd : undefined}
+              nudge={nudge}
             />
             {!range.start && weekends.length > 0 && (
               <QuickPicks className="mt-3" weekends={weekends} onPick={changeRange} />
@@ -582,6 +632,19 @@ export default function Home() {
           </motion.section>
         </div>
       </section>
+      </div>
+
+      {config && (
+        <StatStrip
+          t={t}
+          stats={[
+            { value: config.advance_days, label: t('stat_window') },
+            { value: config.max_nights, label: t('stat_nights') },
+            { value: TOUR_STOP_COUNT, label: t('stat_rooms') },
+            ...(placeCount ? [{ value: placeCount, label: t('stat_places') }] : []),
+          ]}
+        />
+      )}
 
       {/* ---------- How it works ---------- */}
       <section aria-labelledby="how-title" className="container-page mb-20 mt-14 sm:mb-24 sm:mt-20">
@@ -748,7 +811,7 @@ function Hero({ t, en }) {
           <a
             href="#book"
             onClick={jumpToBooking}
-            className="group inline-flex min-h-12 items-center gap-3 rounded-lg border border-[#e8ad89]/65 bg-[#a64d34] px-[18px] py-3 text-sm font-bold text-white shadow-[0_7px_22px_#171a1277] transition-colors hover:bg-forest-700"
+            className="btn-glow group inline-flex min-h-12 items-center gap-3 rounded-lg border border-[#e8ad89]/65 bg-[#a64d34] px-[18px] py-3 text-sm font-bold text-white shadow-[0_7px_22px_#171a1277] transition-colors hover:bg-forest-700"
           >
             <CalendarDays aria-hidden className="h-[18px] w-[18px]" />
             {t('hero_cta')}
@@ -786,7 +849,7 @@ function VisitLinks({ t, nextFree, placeCount, niceDate }) {
     <div className="container-page relative z-10 mt-4 sm:-mt-6">
       <nav
         aria-label={t('shortcuts')}
-        className="grid divide-y divide-line rounded-2xl border border-line bg-surface shadow-[0_12px_35px_#42331b18] motion-safe:animate-rise sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+        className="glass grid divide-y divide-line rounded-2xl border border-line/80 shadow-[0_12px_35px_#42331b18] motion-safe:animate-rise sm:grid-cols-3 sm:divide-x sm:divide-y-0"
       >
         {items.map(({ href, to, icon: Icon, label, detail, color }) => {
           const body = (

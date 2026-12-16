@@ -101,19 +101,19 @@ function Steps({ steps }) {
 export function Typing() {
   const t = useT(CHAT_STRINGS)
   return (
-    <div className="flex justify-start">
-      <div className="flex h-10 items-center gap-1 rounded-2xl rounded-bl-md bg-sand-100 px-4 ring-1 ring-inset ring-line/70">
+    <motion.div
+      initial={{ opacity: 0, y: 8, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      className="flex origin-bottom-left justify-start"
+    >
+      <div className="flex h-10 items-center gap-1.5 rounded-2xl rounded-bl-md bg-sand-100 px-4 text-forest-700 ring-1 ring-inset ring-line/70">
         <span className="sr-only">{t('typing')}</span>
-        {[0, 1, 2].map((i) => (
-          <span
-            key={i}
-            aria-hidden
-            className="h-1.5 w-1.5 animate-bounce rounded-full bg-sand-500"
-            style={{ animationDelay: `${i * 140}ms`, animationDuration: '1s' }}
-          />
-        ))}
+        <span aria-hidden className="typing-dot" />
+        <span aria-hidden className="typing-dot" />
+        <span aria-hidden className="typing-dot" />
       </div>
-    </div>
+    </motion.div>
   )
 }
 

@@ -34,6 +34,7 @@ export const ChatPanel = forwardRef(function ChatPanel({ chat, config, isDesktop
   const titleId = useId()
   const noteId = useId()
   const inputId = useId()
+  const seenIds = useRef(new Set(messages.map((m) => m.id)))
   const listRef = useRef(null)
   const inputRef = useRef(null)
   const panelRef = useRef(null)
@@ -174,12 +175,19 @@ export const ChatPanel = forwardRef(function ChatPanel({ chat, config, isDesktop
 
         <div role="log" aria-live="polite" aria-relevant="additions" aria-label={t('conversation')} className={cx('space-y-3', empty && 'sr-only')}>
           {messages.map((m) => (
-            <div key={m.id} className="space-y-2">
+            <motion.div
+              key={m.id}
+              // Messages already there when the panel opens don't animate; new ones slide in from their side.
+              initial={seenIds.current.has(m.id) ? false : { opacity: 0, y: 10, x: m.role === 'user' ? 14 : -14 }}
+              animate={{ opacity: 1, y: 0, x: 0 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="space-y-2"
+            >
               <Bubble message={m} />
               {m.role === 'assistant' && m.suggestion && (
                 <SuggestionCard suggestion={m.suggestion} comments={m.comments} onUse={(s) => onUseDates({ ...s, comments: m.comments })} />
               )}
-            </div>
+            </motion.div>
           ))}
           {sending && <Typing />}
         </div>
