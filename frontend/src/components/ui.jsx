@@ -275,13 +275,13 @@ const STATUS = {
   CANCELLED: { tone: 'neutral', dot: 'bg-sand-400', label: 'Cancelled' },
 }
 
-export function StatusPill({ status, className }) {
+export function StatusPill({ status, className, label, tone }) {
   const t = useT(COMMON)
   const s = STATUS[status] || { tone: 'neutral', dot: 'bg-sand-400', label: status }
   return (
-    <Badge tone={s.tone} className={className}>
-      <span aria-hidden className={cx('h-1.5 w-1.5 rounded-full', s.dot)} />
-      {STATUS[status] ? t(`status_${status}`) : s.label}
+    <Badge tone={tone || s.tone} className={className}>
+      <span aria-hidden className={cx('h-1.5 w-1.5 rounded-full', tone === 'danger' ? 'bg-clay-500' : s.dot)} />
+      {label || (STATUS[status] ? t(`status_${status}`) : s.label)}
     </Badge>
   )
 }

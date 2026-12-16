@@ -47,6 +47,27 @@ export const daysBetween = (a, b) => differenceInCalendarDays(fromIso(b), fromIs
 export const longDay = (s) => format(fromIso(s), 'EEEE, d MMMM')
 export const clockTime = (d) => format(d, 'h:mm a')
 
+/** Newest request first; ties (same second) fall back to the reference so the order never jumps. */
+export function newestFirst(a, b) {
+  return (b.created_at || '').localeCompare(a.created_at || '') || b.reference.localeCompare(a.reference)
+}
+
+/** When the guest sent the request, in the house's time zone, e.g. "15 Dec, 9:42 PM". */
+export function requestedAt(value) {
+  if (!value) return null
+  // Timestamps without a zone are stored in UTC.
+  const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(value) ? value : `${value}Z`)
+  if (Number.isNaN(d.getTime())) return null
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).format(d)
+}
+
 /** "Today", "Tomorrow", "In 5 days" for an arrival date, relative to the farmhouse's today. */
 export function arrivalLabel(checkIn, todayIso) {
   if (!todayIso) return null
@@ -89,13 +110,16 @@ export function validateBlockRange(from, to, todayIso) {
 
 /** Figures for the stat tiles, computed from the lists the dashboard already has. */
 export function summarize(list, blocks, todayIso) {
-  const pending = list.filter((b) => b.status === 'PENDING')
-  const confirmed = list.filter((b) => b.status === 'APPROVED')
+  // The list holds every request ever made; the tiles count only stays that haven't ended yet.
+  const upcoming = (b) => !todayIso || b.check_out > todayIso
+  const pending = list.filter((b) => b.status === 'PENDING' && upcoming(b))
+  const confirmed = list.filter((b) => b.status === 'APPROVED' && upcoming(b))
   const weekEnd = todayIso ? isoAddDays(todayIso, 7) : null
   const soon = todayIso
     ? list.filter((b) => (b.status === 'PENDING' || b.status === 'APPROVED') && b.check_in >= todayIso && b.check_in < weekEnd)
     : []
-  const nextConfirmed = confirmed.find((b) => !todayIso || b.check_in >= todayIso) || null
+  const nextConfirmed =
+    [...confirmed].sort((a, b) => a.check_in.localeCompare(b.check_in)).find((b) => !todayIso || b.check_in >= todayIso) || null
   const blockedNights = blocks.reduce((sum, bl) => sum + remainingNights(bl, todayIso), 0)
   return {
     pending: pending.length,

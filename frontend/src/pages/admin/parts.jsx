@@ -67,6 +67,7 @@ export function ContactLinks({ booking: b, stacked = false, className }) {
 /** Arriving today / staying now / back-to-back badges. Returns null when there is nothing to flag. */
 export function Flags({ booking: b, todayIso, className }) {
   if (b.status === 'REJECTED' || b.status === 'CANCELLED') return null
+  if (todayIso && b.check_out <= todayIso) return null // the stay is over
   const staying = b.status === 'APPROVED' && todayIso && b.check_in < todayIso
   const adjacent = b.back_to_back || []
   if (!b.arriving_today && !staying && adjacent.length === 0) return null

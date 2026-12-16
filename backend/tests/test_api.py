@@ -208,11 +208,62 @@ def test_admin_unknown_reference(client):
 
 
 def test_admin_list_flags_back_to_back_and_today(client):
-    book(client, 0, 1)
-    book(client, 1, 2)
+    first = book(client, 0, 1).json()["reference"]
+    second = book(client, 1, 2).json()["reference"]
+    rows = {r["reference"]: r for r in client.get("/api/admin/bookings", headers=ADMIN).json()}
+    assert rows[first]["arriving_today"] is True
+    assert rows[first]["back_to_back"] == [second]
+
+
+def _set(reference, **fields):
+    """Change a stored booking directly, for states the API can't reach (like a stay in the past)."""
+    from sqlalchemy import select
+
+    from app.db import SessionLocal
+    from app.models import Booking
+
+    with SessionLocal() as db:
+        b = db.scalar(select(Booking).where(Booking.reference == reference))
+        for k, v in fields.items():
+            setattr(b, k, v)
+        db.commit()
+
+
+def test_admin_list_shows_every_request_newest_first(client):
+    from datetime import datetime, timezone
+
+    from app.models import BookingStatus
+
+    pending = book(client, 20, 1).json()["reference"]
+    approved = book(client, 10, 1).json()["reference"]
+    rejected = book(client, 30, 1).json()["reference"]
+    cancelled = book(client, 40, 1).json()["reference"]
+    past = book(client, 50, 1).json()["reference"]
+    assert client.post(f"/api/admin/bookings/{approved}/approve", headers=ADMIN).status_code == 200
+    r = client.post(f"/api/admin/bookings/{rejected}/reject", headers=ADMIN, json={"reason": "House under repair"})
+    assert r.status_code == 200
+    _set(cancelled, status=BookingStatus.CANCELLED)
+    # A stay that already happened, approved long ago.
+    _set(past, status=BookingStatus.APPROVED, check_in=today() - timedelta(days=9), check_out=today() - timedelta(days=8))
+    # Spread the request times so the order is certain.
+    for i, ref in enumerate([pending, approved, rejected, cancelled, past]):
+        _set(ref, created_at=datetime(2026, 12, 1, 10, i, tzinfo=timezone.utc))
+
     rows = client.get("/api/admin/bookings", headers=ADMIN).json()
-    assert rows[0]["arriving_today"] is True
-    assert rows[0]["back_to_back"] == [rows[1]["reference"]]
+    assert [r["reference"] for r in rows] == [past, cancelled, rejected, approved, pending]
+    by_ref = {r["reference"]: r for r in rows}
+    assert by_ref[rejected]["status"] == "REJECTED"
+    assert by_ref[rejected]["rejection_reason"] == "House under repair"
+    assert by_ref[rejected]["decided_at"]
+    assert by_ref[cancelled]["status"] == "CANCELLED"
+    assert by_ref[past]["past"] is True and by_ref[past]["status"] == "APPROVED"
+    assert by_ref[pending]["past"] is False and by_ref[pending]["created_at"]
+    assert by_ref[rejected]["back_to_back"] == [] and by_ref[rejected]["arriving_today"] is False
+
+
+def test_admin_list_needs_the_owner_password(client):
+    book(client, 5, 1)
+    assert client.get("/api/admin/bookings").status_code == 401
 
 
 def test_blank_name_is_rejected(client):

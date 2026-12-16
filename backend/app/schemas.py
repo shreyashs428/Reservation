@@ -149,8 +149,12 @@ class AdminBookingOut(BaseModel):
     check_in: date
     check_out: date
     nights: int
+    created_at: datetime | None = None
+    decided_at: datetime | None = None
+    rejection_reason: str | None = None
     arriving_today: bool = False
     back_to_back: list[str] = []
+    past: bool = False
 
     @field_validator("status", mode="before")
     @classmethod

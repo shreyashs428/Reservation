@@ -52,10 +52,11 @@ export default function RejectDialog({ open, booking, adminKey, onClose, onRejec
     setSubmitting(true)
     setError(null)
     try {
-      const res = await api.admin.reject(adminKey, booking.reference, reason.trim())
+      const sent = reason.trim()
+      const res = await api.admin.reject(adminKey, booking.reference, sent)
       setSubmitting(false)
       setReason('')
-      onRejected(booking, res?.status || 'REJECTED')
+      onRejected(booking, res?.status || 'REJECTED', sent)
     } catch (err) {
       setSubmitting(false)
       if (err.status === 401) onUnauthorized()

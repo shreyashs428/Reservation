@@ -89,21 +89,18 @@ def delete_block(block_id: int, db: Session = Depends(get_db)):
 
 
 @router.get("/bookings", response_model=list[AdminBookingOut], dependencies=[Depends(require_admin)])
-def upcoming_bookings(db: Session = Depends(get_db)):
-    rows = db.scalars(
-        select(Booking)
-        .where(
-            Booking.check_out > today(),
-            Booking.status.in_([BookingStatus.PENDING, BookingStatus.APPROVED]),
-        )
-        .order_by(Booking.check_in)
-    ).all()
+def all_bookings(db: Session = Depends(get_db)):
+    """Every request the house has had, whatever its status or dates, newest request first."""
+    rows = db.scalars(select(Booking).order_by(Booking.created_at.desc(), Booking.id.desc())).all()
     t = today()
+    active = (BookingStatus.PENDING, BookingStatus.APPROVED)
     out = []
     for b in rows:
         item = AdminBookingOut.model_validate(b)
-        item.arriving_today = b.check_in == t
-        item.back_to_back = [a.reference for a in adjacent_bookings(db, b)]
+        if b.status in active:
+            item.arriving_today = b.check_in == t
+            item.back_to_back = [a.reference for a in adjacent_bookings(db, b)]
+        item.past = b.check_out <= t
         out.append(item)
     return out
 

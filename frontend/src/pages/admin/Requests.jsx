@@ -1,15 +1,23 @@
-import { ArrowDownUp, CalendarCheck, CalendarDays, Check, CheckCheck, Inbox, Search, SearchX, X } from 'lucide-react'
+import { ArrowDownUp, Ban, CalendarCheck, CalendarDays, Check, CheckCheck, Clock3, History, Inbox, MessageSquareX, Search, SearchX, X } from 'lucide-react'
 import { useEffect, useMemo, useRef } from 'react'
 import { Alert, Button, Card, EmptyState, Field, IconButton, Kbd, Segmented, Skeleton, StatusPill, cx } from '../../components/ui'
 import { plural } from '../../lib/dates'
 import { ContactLinks, DateRange, DecisionNote, Flags, useMediaQuery } from './parts'
-import { arrivalLabel, clockTime, matchesQuery } from './utils'
+import { arrivalLabel, clockTime, matchesQuery, requestedAt } from './utils'
 
 const FILTERS = {
   all: () => true,
   pending: (b) => b.status === 'PENDING',
   confirmed: (b) => b.status === 'APPROVED',
+  rejected: (b) => b.status === 'REJECTED',
 }
+
+// The owner sees plain words; guests see the gentler "Not confirmed".
+const OWNER_LABELS = { REJECTED: 'Rejected', APPROVED: 'Confirmed', PENDING: 'Awaiting reply' }
+
+const isPast = (b, todayIso) => (todayIso ? b.check_out <= todayIso : !!b.past)
+// A request can be answered only while it is pending and its stay hasn't ended.
+const canAnswer = (b, todayIso) => b.status === 'PENDING' && !isPast(b, todayIso)
 
 export default function Requests({
   list,
@@ -46,6 +54,7 @@ export default function Requests({
         all: matching.length,
         pending: matching.filter(FILTERS.pending).length,
         confirmed: matching.filter(FILTERS.confirmed).length,
+        rejected: matching.filter(FILTERS.rejected).length,
       }
 
   const rowProps = { todayIso, decisions, busy, notes, onDismissNote, onApprove, onReject }
@@ -57,7 +66,7 @@ export default function Requests({
           <h2 id="requests-title" className="text-lg font-semibold tracking-tight text-ink">
             Requests
           </h2>
-          <p className="mt-1 text-sm text-ink-subtle">Upcoming stays, waiting for your reply or already confirmed.</p>
+          <p className="mt-1 text-sm text-ink-subtle">Every request, newest first: waiting for your reply, confirmed, rejected and past stays.</p>
         </div>
         {updatedAt && (
           <p aria-live="polite" className="sr-only text-xs text-ink-subtle sm:not-sr-only">
@@ -75,8 +84,9 @@ export default function Requests({
             { value: 'all', label: 'All', count: counts.all },
             { value: 'pending', label: 'Pending', count: counts.pending },
             { value: 'confirmed', label: 'Confirmed', count: counts.confirmed },
+            { value: 'rejected', label: 'Rejected', count: counts.rejected },
           ]}
-          className="w-full md:w-auto [&_.tabular-nums]:text-ink-subtle [&>button]:flex-1 [&>button]:justify-center"
+          className="grid! w-full grid-cols-2 gap-1 sm:flex! sm:gap-0.5 md:w-auto [&_.tabular-nums]:text-ink-subtle [&>button]:flex-1 [&>button]:justify-center"
         />
         <div className="relative w-full md:w-80">
           <Field
@@ -138,16 +148,16 @@ export default function Requests({
               className="scroll-panel max-h-[min(640px,70vh)] overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2"
             >
               <table className="w-full text-left text-sm">
-                <caption className="sr-only">Upcoming booking requests</caption>
+                <caption className="sr-only">All booking requests, newest first</caption>
                 <thead className="sticky top-0 z-10 bg-sand-25 text-[13px] text-ink-subtle shadow-[inset_0_-1px_0_var(--color-sand-200)]">
                   <tr>
-                    <th scope="col" className="w-[36%] py-2.5 pl-5 pr-4 font-medium">
+                    <th scope="col" className="w-[30%] py-2.5 pl-5 pr-4 font-medium">
                       Guest
                     </th>
                     <th scope="col" className="px-4 py-2.5 font-medium">
                       Stay
                     </th>
-                    <th scope="col" className="px-4 py-2.5 font-medium">
+                    <th scope="col" className="w-[28%] px-4 py-2.5 font-medium">
                       Status
                     </th>
                     <th scope="col" className="px-4 py-2.5 font-medium">
@@ -200,7 +210,7 @@ function Empty({ list, filter, query, onClear }) {
     return (
       <EmptyState
         icon={Inbox}
-        title="No upcoming requests"
+        title="No requests yet"
         description="New requests show up here as soon as a guest sends one. You also get an email for each."
       />
     )
@@ -222,11 +232,21 @@ function Empty({ list, filter, query, onClear }) {
   if (filter === 'pending') {
     return <EmptyState icon={CheckCheck} title="No pending requests" description="You are all caught up. New requests will appear here." />
   }
+  if (filter === 'rejected') {
+    return <EmptyState icon={MessageSquareX} title="No rejected requests" description="Requests you reject show up here with your reason." />
+  }
   return <EmptyState icon={CalendarCheck} title="No confirmed stays yet" description="Requests you approve show up here." />
 }
 
 function Stay({ booking: b, todayIso }) {
-  const when = b.status === 'REJECTED' || b.status === 'CANCELLED' ? null : arrivalLabel(b.check_in, todayIso)
+  const closed = b.status === 'REJECTED' || b.status === 'CANCELLED'
+  const when = isPast(b, todayIso)
+    ? b.status === 'APPROVED'
+      ? 'Stay over'
+      : 'Dates passed'
+    : closed
+      ? null
+      : arrivalLabel(b.check_in, todayIso)
   return (
     <>
       <p className="whitespace-nowrap text-ink">
@@ -268,6 +288,41 @@ function Actions({ booking: b, busy, onApprove, onReject, size }) {
   )
 }
 
+/** When the guest asked, and for a rejected request the reason the guest was sent. */
+function RequestMeta({ booking: b, todayIso, className }) {
+  const asked = requestedAt(b.created_at)
+  const pendingPast = b.status === 'PENDING' && isPast(b, todayIso)
+  if (!asked && !b.rejection_reason && !pendingPast && b.status !== 'CANCELLED') return null
+  return (
+    <div className={cx('space-y-1.5 text-[13px] leading-5', className)}>
+      {asked && (
+        <p className="flex items-center gap-1.5 text-ink-subtle">
+          <Clock3 aria-hidden className="h-3.5 w-3.5 shrink-0" />
+          <span>Requested {asked}</span>
+        </p>
+      )}
+      {b.status === 'REJECTED' && b.rejection_reason && (
+        <p className="rounded-lg bg-clay-50 px-3 py-2 text-clay-900 ring-1 ring-inset ring-clay-200">
+          <span className="font-medium">Reason sent: </span>
+          <span className="break-words">{b.rejection_reason}</span>
+        </p>
+      )}
+      {b.status === 'CANCELLED' && (
+        <p className="flex items-center gap-1.5 text-ink-subtle">
+          <Ban aria-hidden className="h-3.5 w-3.5 shrink-0" />
+          <span>The guest cancelled this request.</span>
+        </p>
+      )}
+      {pendingPast && (
+        <p className="flex items-center gap-1.5 text-ink-subtle">
+          <History aria-hidden className="h-3.5 w-3.5 shrink-0" />
+          <span>Never answered, and the dates have passed.</span>
+        </p>
+      )}
+    </div>
+  )
+}
+
 function RowNote({ id, note, onDismiss }) {
   return (
     <div id={id} tabIndex={-1} className="rounded-lg">
@@ -282,10 +337,11 @@ function RowNote({ id, note, onDismiss }) {
 }
 
 function BookingRow({ booking: b, todayIso, decisions, busy, notes, onDismissNote, onApprove, onReject }) {
-  const pending = b.status === 'PENDING'
+  const pending = canAnswer(b, todayIso)
+  const muted = b.status === 'REJECTED' || b.status === 'CANCELLED' || isPast(b, todayIso)
   const note = notes[b.reference]
   return (
-    <tbody className={cx('border-t border-line', pending && 'bg-marigold-50/40', (b.status === 'REJECTED' || b.status === 'CANCELLED') && 'bg-sand-25')}>
+    <tbody className={cx('border-t border-line', pending && 'bg-marigold-50/40', muted && 'bg-sand-25')}>
       <tr className="align-top">
         <th scope="row" className="relative py-4 pl-5 pr-4 text-left font-normal">
           {pending && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-marigold-400" />}
@@ -304,8 +360,9 @@ function BookingRow({ booking: b, todayIso, decisions, busy, notes, onDismissNot
           <Stay booking={b} todayIso={todayIso} />
         </td>
         <td className="px-4 py-4">
-          <StatusPill status={b.status} />
+          <StatusPill status={b.status} label={OWNER_LABELS[b.status]} tone={b.status === 'REJECTED' ? 'danger' : undefined} />
           <DecisionNote booking={b} decision={decisions[b.reference]} className="mt-2 max-w-[24ch]" />
+          <RequestMeta booking={b} todayIso={todayIso} className="mt-2 max-w-[36ch]" />
         </td>
         <td className="px-4 py-4">
           <Flags booking={b} todayIso={todayIso} />
@@ -330,7 +387,8 @@ function BookingRow({ booking: b, todayIso, decisions, busy, notes, onDismissNot
 }
 
 function BookingCard({ booking: b, todayIso, decisions, busy, notes, onDismissNote, onApprove, onReject }) {
-  const pending = b.status === 'PENDING'
+  const pending = canAnswer(b, todayIso)
+  const muted = b.status === 'REJECTED' || b.status === 'CANCELLED' || isPast(b, todayIso)
   const note = notes[b.reference]
   const titleId = `guest-${b.reference}`
   return (
@@ -339,7 +397,7 @@ function BookingCard({ booking: b, todayIso, decisions, busy, notes, onDismissNo
         aria-labelledby={titleId}
         className={cx(
           'relative overflow-hidden rounded-xl border shadow-xs',
-          pending ? 'border-marigold-200 bg-surface' : b.status === 'REJECTED' || b.status === 'CANCELLED' ? 'border-line bg-sand-25' : 'border-line bg-surface',
+          pending ? 'border-marigold-200 bg-surface' : muted ? 'border-line bg-sand-25' : 'border-line bg-surface',
         )}
       >
         {pending && <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-marigold-400" />}
@@ -352,7 +410,7 @@ function BookingCard({ booking: b, todayIso, decisions, busy, notes, onDismissNo
               </h3>
               <p className="font-mono text-xs text-ink-subtle">{b.reference}</p>
             </div>
-            <StatusPill status={b.status} className="mt-0.5 shrink-0" />
+            <StatusPill status={b.status} label={OWNER_LABELS[b.status]} tone={b.status === 'REJECTED' ? 'danger' : undefined} className="mt-0.5 shrink-0" />
           </div>
 
           <div className="mt-4 flex items-start gap-2.5 text-sm">
@@ -369,6 +427,7 @@ function BookingCard({ booking: b, todayIso, decisions, busy, notes, onDismissNo
           <ContactLinks booking={b} stacked className="mt-1.5" />
 
           <DecisionNote booking={b} decision={decisions[b.reference]} className="mt-1" />
+          <RequestMeta booking={b} todayIso={todayIso} className="mt-3" />
           {note && (
             <div className="mt-3">
               <RowNote id={`note-${b.reference}`} note={note} onDismiss={() => onDismissNote(b.reference)} />

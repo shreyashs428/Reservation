@@ -9,7 +9,7 @@ import RejectDialog from './RejectDialog'
 import Requests from './Requests'
 import Toast from './Toast'
 import { prefersReducedMotion } from './parts'
-import { byStart, clockTime, daysBetween, longDay, summarize } from './utils'
+import { byStart, clockTime, daysBetween, longDay, summarize, newestFirst } from './utils'
 
 const REFRESH_AFTER_CHANGE_MS = 600
 const STALE_AFTER_MS = 30_000
@@ -115,25 +115,26 @@ export default function Dashboard({ adminKey, onLogout }) {
   const notify = useCallback((t) => setToast({ id: `${Date.now()}-${Math.random()}`, tone: 'success', ...t }), [])
   const dismissToast = useCallback(() => setToast(null), [])
 
-  // Server list + local decisions. Requests declined here stay visible (as declined) for this session,
-  // even though the API stops returning them.
+  // Every request from the server (all statuses, past ones too) plus decisions made in this session,
+  // newest request first.
   const list = useMemo(() => {
     const onServer = new Set(bookings.map((b) => b.reference))
     const merged = bookings.map((b) => {
       const d = decisions[b.reference]
-      return d && b.status === 'PENDING' ? { ...b, status: d.status } : b
+      return d && b.status === 'PENDING' ? { ...b, ...d.booking, status: d.status } : b
     })
     for (const [ref, d] of Object.entries(decisions)) {
-      if (d.status === 'REJECTED' && !onServer.has(ref)) merged.push(d.booking)
+      if (!onServer.has(ref)) merged.push(d.booking)
     }
-    return merged.sort((a, b) => a.check_in.localeCompare(b.check_in) || a.reference.localeCompare(b.reference))
+    return merged.sort(newestFirst)
   }, [bookings, decisions])
 
   const stats = useMemo(() => summarize(list, blocks, todayIso), [list, blocks, todayIso])
 
-  const recordDecision = (b, status) => {
-    setBookings((all) => all.map((x) => (x.reference === b.reference ? { ...x, status } : x)))
-    setDecisions((d) => ({ ...d, [b.reference]: { status, at: new Date(), booking: { ...b, status } } }))
+  const recordDecision = (b, status, extra = {}) => {
+    const decided = { status, decided_at: new Date().toISOString(), ...extra }
+    setBookings((all) => all.map((x) => (x.reference === b.reference ? { ...x, ...decided } : x)))
+    setDecisions((d) => ({ ...d, [b.reference]: { status, at: new Date(), booking: { ...b, ...decided } } }))
     setSticky((s) => new Set(s).add(b.reference))
     setNotes(without(b.reference))
     refreshSoon()
@@ -184,9 +185,9 @@ export default function Dashboard({ adminKey, onLogout }) {
     setRejectOpen(true)
   }
 
-  const onRejected = (b, status) => {
+  const onRejected = (b, status, reason) => {
     setRejectOpen(false)
-    recordDecision(b, status)
+    recordDecision(b, status, reason ? { rejection_reason: reason } : {})
     notify({ title: `Declined ${b.guest_name}'s request`, body: `Your reason was emailed to ${b.guest_email}. The dates are open again.` })
     focusSoon(`decision-${b.reference}`)
   }
