@@ -299,7 +299,7 @@ export default function Nearby() {
           ref={chipsRef}
           role="group"
           aria-label={t('filter_label')}
-          className="no-scrollbar -mx-4 mt-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-7"
+          className="no-scrollbar -mx-4 mt-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-7"
         >
           {[{ value: 'all', icon: LayoutGrid }, ...CATEGORIES].map((c, i) => {
             const selected = cat === c.value
@@ -351,7 +351,7 @@ export default function Nearby() {
                   <p className="mt-1 text-sm text-ink-subtle">{t('picks_sub')}</p>
                 </div>
               </div>
-              <div className="no-scrollbar -mx-4 mt-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
+              <div className="no-scrollbar -mx-4 mt-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
                 {picks.map(({ place, km }, i) => {
                   const photo = CATEGORY_PHOTOS[place.category] || PHOTOS.star
                   const Icon = CATEGORY[place.category]?.icon || MapPinned

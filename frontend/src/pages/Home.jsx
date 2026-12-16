@@ -22,9 +22,11 @@ import { Alert, Button, Page, cx, fadeUp } from '../components/ui'
 import { api } from '../lib/api'
 import { fromIso, iso } from '../lib/dates'
 import { COMMON, useDates, useLang, useT } from '../lib/i18n'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
 
 const STRINGS = {
   en: {
+    doc_title: 'Advance Booking',
     ...COMMON.en,
     hero_eyebrow: 'A private family farmhouse',
     hero_lead: 'A quiet retreat near Ahmedabad, for family and friends. Pick your dates and request a stay.',
@@ -95,6 +97,7 @@ const STRINGS = {
     nearby_cta: 'See what’s nearby',
   },
   hi: {
+    doc_title: 'एडवांस बुकिंग',
     ...COMMON.hi,
     hero_eyebrow: 'एक निजी पारिवारिक फ़ार्महाउस',
     hero_lead: 'अहमदाबाद के पास एक शांत जगह, परिवार और दोस्तों के लिए। अपनी तारीख़ें चुनें और ठहरने का अनुरोध भेजें।',
@@ -171,6 +174,7 @@ const STRINGS = {
     nearby_cta: 'देखें आसपास क्या है',
   },
   gu: {
+    doc_title: 'એડવાન્સ બુકિંગ',
     ...COMMON.gu,
     hero_eyebrow: 'એક ખાનગી પારિવારિક ફાર્મહાઉસ',
     hero_lead: 'અમદાવાદ પાસે એક શાંત જગ્યા, પરિવાર અને મિત્રો માટે. તમારી તારીખો પસંદ કરો અને રોકાણની વિનંતી મોકલો.',
@@ -260,6 +264,7 @@ export default function Home() {
   const navigate = useNavigate()
   const location = useLocation()
   const t = useT(STRINGS)
+  useDocumentTitle(`74, Vrindavan · ${t('doc_title')}`)
   const { lang } = useLang()
   const { rangeLabel, problemText } = useRuleText()
   const [config, setConfig] = useState(null)
