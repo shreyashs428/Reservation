@@ -34,6 +34,8 @@ def _render(template: str, **ctx) -> str:
     return _env.get_template(template).render(
         property_name=settings.property_name,
         site_url=settings.public_base_url.rstrip("/") + "/",
+        arrival_time=settings.expected_arrival_time,
+        departure_time=settings.expected_departure_time,
         **ctx,
     )
 

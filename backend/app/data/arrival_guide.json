@@ -1,9 +1,7 @@
 {
-  "_help": "Sent to guests in the confirmation email. Fill in what you want guests to know; leave a value empty (\"\" or []) to hide it. Restart the server after editing.",
+  "_help": "Sent to guests in the confirmation email. Fill in what you want guests to know; leave a value empty (\"\" or []) to hide it. Restart the server after editing. Expected arrival and departure times are set in .env (EXPECTED_ARRIVAL_TIME, EXPECTED_DEPARTURE_TIME).",
   "map_link": "",
   "address": "",
-  "check_in_time": "",
-  "check_out_time": "",
   "getting_there": "",
   "at_the_gate": "",
   "wifi": "",

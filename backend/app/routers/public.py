@@ -28,6 +28,8 @@ def get_config():
         property_lng=settings.property_lng,
         max_nights=settings.max_nights,
         advance_days=settings.advance_days,
+        arrival_time=settings.expected_arrival_time,
+        departure_time=settings.expected_departure_time,
         today=today(),
         assistant_enabled=settings.assistant_enabled,
         chat_mode=settings.chat_mode,

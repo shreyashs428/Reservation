@@ -28,7 +28,7 @@ def find_for_guest(db: Session, reference: str, email: str) -> Booking:
 
 
 def can_cancel(booking: Booking, today_: date) -> bool:
-    """Requests and confirmed stays can be cancelled until check-out day; finished stays cannot."""
+    """Requests and confirmed stays can be cancelled until departure day; finished stays cannot."""
     return booking.status in (BookingStatus.PENDING, BookingStatus.APPROVED) and booking.check_out > today_
 
 

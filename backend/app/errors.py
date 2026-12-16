@@ -22,8 +22,8 @@ _FIELD_NAMES = {
     "phone": "Phone",
     "comments": "Comments",
     "reason": "Reason",
-    "check_in": "Check-in",
-    "check_out": "Check-out",
+    "check_in": "Expected arrival",
+    "check_out": "Expected departure",
 }
 
 

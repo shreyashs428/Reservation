@@ -320,11 +320,11 @@ function Flags({ data, firstName, today, maxNights }) {
     <div className="mt-6 space-y-3">
       {data.arriving_today && (
         <Alert tone="info" title="Arriving today">
-          {firstName} wants to check in today, so a quick reply helps them plan.
+          {firstName} wants to arrive today, so a quick reply helps them plan.
         </Alert>
       )}
       {passed && (
-        <Alert tone="warn" title="The check-in date has passed">
+        <Alert tone="warn" title="The arrival date has passed">
           This request was for {nice(checkIn)}, which is already behind us.
         </Alert>
       )}

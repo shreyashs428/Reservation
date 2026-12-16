@@ -2,10 +2,10 @@ Dear {{ b.guest_name }},
 
 As you asked, we've cancelled your {{ "stay" if was_confirmed else "booking request" }} at {{ property_name }}. The family has been told, and the dates have been released. There's nothing else you need to do.
 
-Reference:  {{ b.reference }}
-Check-in:   {{ b.check_in|nice_date }}
-Check-out:  {{ b.check_out|nice_date }}
-Stay:       {{ b.nights }} {{ nights_word }}
+Reference:          {{ b.reference }}
+Expected arrival:   {{ b.check_in|nice_date }}{% if arrival_time %}, around {{ arrival_time }}{% endif %}
+Expected departure: {{ b.check_out|nice_date }}{% if departure_time %}, by {{ departure_time }}{% endif %}
+Stay:               {{ b.nights }} {{ nights_word }}
 Status:     Cancelled
 {% if b.cancel_reason %}
 Your note to the family:

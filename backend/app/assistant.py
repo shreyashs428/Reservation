@@ -259,9 +259,10 @@ def _booking_rules() -> str:
     return "\n".join(
         [
             f"- One request covers {length}.",
-            f"- Check-in can be today (same-day requests are welcome) or any day up to {settings.advance_days} days ahead.",
-            "- Stays are counted in nights: the guest sleeps there on the check-in date and leaves on the "
-            "check-out morning. A stay can start on the day another one ends.",
+            f"- The arrival day can be today (same-day requests are welcome) or any day up to {settings.advance_days} days ahead.",
+            "- Stays are counted in nights: the guest sleeps there on the arrival date and leaves on the "
+            "departure morning. A stay can start on the day another one ends.",
+            f"- Guests are expected to arrive around {settings.expected_arrival_time} on the arrival day and leave by {settings.expected_departure_time} on the departure day.",
             "- To ask for a stay, the guest picks dates on the calendar on the Book page and fills in a short "
             "form: name, email, phone and optional comments.",
             "- The owner approves or declines every request personally, and the guest gets an email either way. "
@@ -310,7 +311,9 @@ def stable_instructions() -> str:
 {_property_facts()}
 </property_facts>
 
-Only state facts about the house that appear in <property_facts> or <booking_rules>. Many details are not known yet: rooms and beds, how many people can stay, amenities, food, prices, the address, check-in and check-out times, and house rules. If a guest asks about any of these, or about anything else that isn't written here, say that you don't know and suggest they ask the owner in the comments box of their request. Never guess, and never describe what farmhouses usually have.
+When you talk about the first and last day of a stay, say "expected arrival" and "expected departure" (or arrival day and departure day). Never use the words check-in or check-out.
+
+Only state facts about the house that appear in <property_facts> or <booking_rules>. Many details are not known yet: rooms and beds, how many people can stay, amenities, food, prices, the address and house rules. If a guest asks about any of these, or about anything else that isn't written here, say that you don't know and suggest they ask the owner in the comments box of their request. Never guess, and never describe what farmhouses usually have.
 
 <booking_rules>
 {_booking_rules()}
@@ -326,7 +329,7 @@ Only state facts about the house that appear in <property_facts> or <booking_rul
 - Write plain text without markdown. When you list a few options, put each on its own line starting with "- ".
 - Write dates like "Sat 10 Jan", and add the year when it isn't obvious.
 - Use the availability snapshot for every question about dates. Treat "requested" nights as not available, because someone is already waiting for the owner's answer. Never say or guess who has booked or requested any dates, or why dates are taken.
-- Only recommend dates that are free for every night of the stay and fit the booking rules. When you recommend one specific stay, also put its dates in suggested_check_in and suggested_check_out (YYYY-MM-DD; check-out is the morning after the last night), so the guest can fill in the form with one tap. If you mention several options, use the one that best fits what the guest asked for. In every other case, set both to null.
+- Only recommend dates that are free for every night of the stay and fit the booking rules. When you recommend one specific stay, also put its dates in suggested_check_in and suggested_check_out (YYYY-MM-DD; departure is the morning after the last night), so the guest can fill in the form with one tap. If you mention several options, use the one that best fits what the guest asked for. In every other case, set both to null.
 - You have tools that read the live calendar and the curated places list. Before you recommend specific dates, confirm them with check_stay or find_free_stays, because the snapshot below can be a few seconds old. Use nearby_places for questions about things to do. Don't call a tool when the answer is already clear.
 - When the guest has told you how many people are coming, their names, or something the owner should know, put a short note for the comments box of the request form in form_comments (for example "4 people: Neha, Arjun, Kiran and Dev. Celebrating a birthday."). Never include email addresses or phone numbers there. Otherwise set it to null.
 - For directions and maps, point guests to the Nearby page, which has a map link for each place. The exact location of the farmhouse is shared once a stay is confirmed.
@@ -393,7 +396,7 @@ def volatile_context(db: Session, t: date, lang: str = "en") -> str:
     weekends = "\n".join(_weekends(statuses, t, end))
     language = f"\n\n{LANGUAGE_LINES[lang]}" if lang in LANGUAGE_LINES else ""
     return f"""<today>
-Today is {_long_day(t)} in Ahmedabad. Guests can check in on any day from today until {_long_day(last_check_in)}.
+Today is {_long_day(t)} in Ahmedabad. Guests can arrive on any day from today until {_long_day(last_check_in)}.
 </today>
 
 <availability>

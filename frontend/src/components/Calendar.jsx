@@ -46,10 +46,10 @@ const STRINGS = {
     next: 'Next month',
     day_label: '{date}, {state}',
     day_label_today: '{date}, today, {state}',
-    st_checkin: 'check-in',
-    st_checkin_pick: 'check-in, now choose a check-out day',
-    st_checkout: 'check-out',
-    st_checkout_avail: 'available for check-out, {nights}',
+    st_checkin: 'expected arrival',
+    st_checkin_pick: 'expected arrival, now choose your departure day',
+    st_checkout: 'expected departure',
+    st_checkout_avail: 'available for departure, {nights}',
     st_in_stay: 'part of your stay',
     st_pending: 'requested, awaiting approval',
     st_booked: 'booked',
@@ -57,8 +57,9 @@ const STRINGS = {
     st_past: 'unavailable, in the past',
     st_not_open: 'not open for booking yet',
     st_not_for_stay: 'not available for this stay',
-    rj_max: 'A stay can be at most {nights}. Pick an earlier check-out day.',
-    rj_taken: 'Your stay would include a night that is already taken. Pick an earlier check-out day.',
+    rj_max: 'A stay can be at most {nights}. Pick an earlier departure day.',
+    rj_max_set: 'A stay can be at most {nights}. Pick an earlier departure day, or clear the dates to plan a different stay.',
+    rj_taken: 'Your stay would include a night that is already taken. Pick an earlier departure day.',
     rj_past: 'That day has already passed.',
     rj_pending: 'That night has been requested by someone else and is awaiting approval.',
     rj_booked: 'That night is already booked.',
@@ -80,10 +81,10 @@ const STRINGS = {
     next: 'अगला महीना',
     day_label: '{date}, {state}',
     day_label_today: '{date}, आज, {state}',
-    st_checkin: 'चेक-इन',
-    st_checkin_pick: 'चेक-इन, अब चेक-आउट का दिन चुनें',
-    st_checkout: 'चेक-आउट',
-    st_checkout_avail: 'चेक-आउट के लिए खाली, {nights}',
+    st_checkin: 'अनुमानित आगमन',
+    st_checkin_pick: 'अनुमानित आगमन, अब प्रस्थान का दिन चुनें',
+    st_checkout: 'अनुमानित प्रस्थान',
+    st_checkout_avail: 'प्रस्थान के लिए खाली, {nights}',
     st_in_stay: 'आपके ठहरने का हिस्सा',
     st_pending: 'अनुरोध हुआ है, मंज़ूरी का इंतज़ार',
     st_booked: 'बुक है',
@@ -91,8 +92,9 @@ const STRINGS = {
     st_past: 'उपलब्ध नहीं, दिन बीत चुका है',
     st_not_open: 'इसकी बुकिंग अभी खुली नहीं है',
     st_not_for_stay: 'इस ठहराव के लिए उपलब्ध नहीं',
-    rj_max: 'एक बार में ज़्यादा से ज़्यादा {nights} रुक सकते हैं। चेक-आउट का पहले वाला दिन चुनें।',
-    rj_taken: 'इन तारीख़ों में एक रात पहले से बुक है। चेक-आउट का पहले वाला दिन चुनें।',
+    rj_max: 'एक बार में ज़्यादा से ज़्यादा {nights} रुक सकते हैं। प्रस्थान का पहले वाला दिन चुनें।',
+    rj_max_set: 'एक बार में ज़्यादा से ज़्यादा {nights} रुक सकते हैं। प्रस्थान का पहले वाला दिन चुनें, या दूसरी तारीख़ों के लिए तारीख़ें हटाएँ।',
+    rj_taken: 'इन तारीख़ों में एक रात पहले से बुक है। प्रस्थान का पहले वाला दिन चुनें।',
     rj_past: 'वह दिन बीत चुका है।',
     rj_pending: 'उस रात के लिए किसी और ने अनुरोध किया है, जो मंज़ूरी का इंतज़ार कर रहा है।',
     rj_booked: 'वह रात पहले से बुक है।',
@@ -114,10 +116,10 @@ const STRINGS = {
     next: 'આગલો મહિનો',
     day_label: '{date}, {state}',
     day_label_today: '{date}, આજે, {state}',
-    st_checkin: 'ચેક-ઇન',
-    st_checkin_pick: 'ચેક-ઇન, હવે ચેક-આઉટનો દિવસ પસંદ કરો',
-    st_checkout: 'ચેક-આઉટ',
-    st_checkout_avail: 'ચેક-આઉટ માટે ખાલી, {nights}',
+    st_checkin: 'અપેક્ષિત આગમન',
+    st_checkin_pick: 'અપેક્ષિત આગમન, હવે પ્રસ્થાનનો દિવસ પસંદ કરો',
+    st_checkout: 'અપેક્ષિત પ્રસ્થાન',
+    st_checkout_avail: 'પ્રસ્થાન માટે ખાલી, {nights}',
     st_in_stay: 'તમારા રોકાણનો ભાગ',
     st_pending: 'વિનંતી થઈ છે, મંજૂરીની રાહ',
     st_booked: 'બુક છે',
@@ -125,8 +127,9 @@ const STRINGS = {
     st_past: 'ઉપલબ્ધ નથી, દિવસ વીતી ગયો છે',
     st_not_open: 'આનું બુકિંગ હજી ખુલ્યું નથી',
     st_not_for_stay: 'આ રોકાણ માટે ઉપલબ્ધ નથી',
-    rj_max: 'એક વખતમાં વધુમાં વધુ {nights} રોકાઈ શકાય. ચેક-આઉટનો વહેલો દિવસ પસંદ કરો.',
-    rj_taken: 'આ તારીખોમાં એક રાત પહેલેથી બુક છે. ચેક-આઉટનો વહેલો દિવસ પસંદ કરો.',
+    rj_max: 'એક વખતમાં વધુમાં વધુ {nights} રોકાઈ શકાય. પ્રસ્થાનનો વહેલો દિવસ પસંદ કરો.',
+    rj_max_set: 'એક વખતમાં વધુમાં વધુ {nights} રોકાઈ શકાય. પ્રસ્થાનનો વહેલો દિવસ પસંદ કરો, અથવા બીજી તારીખો માટે તારીખો હટાવો.',
+    rj_taken: 'આ તારીખોમાં એક રાત પહેલેથી બુક છે. પ્રસ્થાનનો વહેલો દિવસ પસંદ કરો.',
     rj_past: 'એ દિવસ વીતી ગયો છે.',
     rj_pending: 'એ રાત માટે બીજા કોઈએ વિનંતી કરી છે અને તે મંજૂરીની રાહ જુએ છે.',
     rj_booked: 'એ રાત પહેલેથી બુક છે.',
@@ -214,7 +217,7 @@ export default function Calendar({
   const [dir, setDir] = useState(1)
   const [hover, setHover] = useState(null)
   const [focusDate, setFocusDate] = useState(() => start || today)
-  const focusPending = useRef(false)
+  const focusPending = useRef(null) // the day (yyyy-mm-dd) to focus after the next render
   const navigated = useRef(false)
   const dayRefs = useRef(new Map())
   const shake = useAnimationControls()
@@ -246,15 +249,17 @@ export default function Calendar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startKey])
 
-  // Latest allowed check-out while a check-out is being picked: the stay limit or the first taken night.
-  const checkoutLimit = useMemo(() => {
-    if (!start || end) return null
+  // Latest allowed departure day for the picked arrival: the stay limit or the first taken night.
+  const departLimit = useMemo(() => {
+    if (!start) return null
     const limit = maxNights ? addDays(start, maxNights) : addDays(maxDate, 1)
     for (let n = start; n < limit; n = addDays(n, 1)) {
       if (statusMap[iso(n)]) return n
     }
     return limit
-  }, [start, end, maxNights, maxDate, statusMap])
+  }, [start, maxNights, maxDate, statusMap])
+  // Set only while the departure day is still to be picked.
+  const checkoutLimit = end ? null : departLimit
 
   const windowDays = lastCheckIn ? differenceInCalendarDays(lastCheckIn, today) : null
 
@@ -264,7 +269,7 @@ export default function Calendar({
     const past = d < today
     const outOfWindow = lastCheckIn ? d > lastCheckIn : false
     const canStart = !past && !outOfWindow && !status
-    const canEnd = !!checkoutLimit && d > start && d <= checkoutLimit
+    const canEnd = !!departLimit && d > start && d <= departLimit
     return { key, status, past, outOfWindow, canStart, canEnd }
   }
 
@@ -276,13 +281,16 @@ export default function Calendar({
   const select = (d) => {
     setFocusDate(d)
     const i = info(d)
-    if (start && !end && d > start) {
+    // A day after the arrival day always sets (or changes) the departure day; it never moves the arrival.
+    if (start && d > start) {
       if (i.canEnd) return onChange({ start, end: d })
       if (maxNights && nightsBetween(start, d) > maxNights) {
-        return reject(t('rj_max', { nights: t('nights', { n: maxNights }) }))
+        return reject(t(end ? 'rj_max_set' : 'rj_max', { nights: t('nights', { n: maxNights }) }))
       }
       return reject(t('rj_taken'))
     }
+    // The arrival day itself, with both days picked: keep it and pick the departure again.
+    if (start && end && isSameDay(d, start)) return onChange({ start, end: null })
     if (i.canStart) return onChange({ start: d, end: null })
     if (i.past) return reject(t('rj_past'))
     if (i.status === 'pending') return reject(t('rj_pending'))
@@ -330,10 +338,10 @@ export default function Calendar({
     if (m < offset) setView(m)
     else if (m > offset + monthsShown - 1) setView(m - monthsShown + 1)
     setFocusDate(next)
-    focusPending.current = true
+    focusPending.current = iso(next)
   }
 
-  // Another part of the page asked to show a day (the check-in and check-out boxes): bring its month
+  // Another part of the page asked to show a day (the arrival and departure boxes): bring its month
   // into view and focus it without moving the page, which is already scrolling here.
   const quietFocus = useRef(false)
   useEffect(() => {
@@ -342,18 +350,21 @@ export default function Calendar({
     const m = monthIndex(d)
     if (m < offset || m > offset + monthsShown - 1) setView(m)
     setFocusDate(d)
-    focusPending.current = true
+    focusPending.current = iso(d)
     quietFocus.current = true
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusRequest?.n])
 
   // Move DOM focus after a keyboard move has rendered (the month may have changed).
   useEffect(() => {
-    if (!focusPending.current) return
-    focusPending.current = false
+    const key = focusPending.current
+    if (!key) return
+    const el = dayRefs.current.get(key)
+    if (!el) return // the month holding it hasn't rendered yet; try after the next render
+    focusPending.current = null
     const preventScroll = quietFocus.current
     quietFocus.current = false
-    dayRefs.current.get(iso(focusDate))?.focus({ preventScroll })
+    el.focus({ preventScroll })
   })
 
   // Exactly one day is reachable with Tab.

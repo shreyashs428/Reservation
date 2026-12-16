@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     timezone: str = "Asia/Kolkata"
     max_nights: int = 2
     advance_days: int = 90
+    # When guests are expected to arrive on the first day and leave on the last day.
+    # Shown under the calendar, on the booking-done page and in emails. Change them here or in .env.
+    expected_arrival_time: str = "12:00 PM"
+    expected_departure_time: str = "11:00 AM"
 
     admin_password: str = "change-me"
     booking_rate_limit: str = "10/hour"

@@ -1,15 +1,15 @@
 /*
-  Check-in / check-out summary for a calendar selection.
+  Arrival / departure summary for a calendar selection.
   Used by the booking page and the owner area.
 
   Props
     start, end    Date | null
     onClear       () => void; when given, a "Clear dates" button appears once a day is picked
-    startLabel    default "Check-in"
-    endLabel      default "Check-out"
-    onPickStart   () => void; when given, the check-in box is a button (the booking page takes you to the calendar)
-    onPickEnd     () => void; the same for the check-out box
-    nudge         true to point out that the check-in has to be picked first
+    startLabel    default "Expected arrival"
+    endLabel      default "Expected departure"
+    onPickStart   () => void; when given, the arrival box is a button (the booking page takes you to the calendar)
+    onPickEnd     () => void; the same for the departure box
+    nudge         true to point out that the arrival has to be picked first
 */
 import { motion } from 'framer-motion'
 import { Moon, X } from 'lucide-react'
@@ -20,36 +20,36 @@ import { Button, cx } from './ui'
 const STRINGS = {
   en: {
     ...COMMON.en,
-    check_in: 'Check-in',
-    check_out: 'Check-out',
+    check_in: 'Expected arrival',
+    check_out: 'Expected departure',
     add_date: 'Add date',
     now_pick: 'Now choose the {label} day',
     none: 'No dates selected yet',
     clear: 'Clear dates',
     pick_on_calendar: '{label}: {value}. Choose on the calendar',
-    checkin_first: 'Pick your check-in day on the calendar first',
+    checkin_first: 'Pick your arrival day on the calendar first',
   },
   hi: {
     ...COMMON.hi,
-    check_in: 'चेक-इन',
-    check_out: 'चेक-आउट',
+    check_in: 'अनुमानित आगमन',
+    check_out: 'अनुमानित प्रस्थान',
     add_date: 'तारीख़ चुनें',
     now_pick: 'अब {label} का दिन चुनें',
     none: 'अभी कोई तारीख़ नहीं चुनी गई',
     clear: 'तारीख़ें हटाएँ',
     pick_on_calendar: '{label}: {value}। कैलेंडर पर चुनें',
-    checkin_first: 'पहले कैलेंडर पर चेक-इन का दिन चुनें',
+    checkin_first: 'पहले कैलेंडर पर आगमन का दिन चुनें',
   },
   gu: {
     ...COMMON.gu,
-    check_in: 'ચેક-ઇન',
-    check_out: 'ચેક-આઉટ',
+    check_in: 'અપેક્ષિત આગમન',
+    check_out: 'અપેક્ષિત પ્રસ્થાન',
     add_date: 'તારીખ પસંદ કરો',
     now_pick: 'હવે {label}નો દિવસ પસંદ કરો',
     none: 'હજી કોઈ તારીખ પસંદ કરી નથી',
     clear: 'તારીખો હટાવો',
     pick_on_calendar: '{label}: {value}. કૅલેન્ડર પર પસંદ કરો',
-    checkin_first: 'પહેલાં કૅલેન્ડર પર ચેક-ઇનનો દિવસ પસંદ કરો',
+    checkin_first: 'પહેલાં કૅલેન્ડર પર આગમનનો દિવસ પસંદ કરો',
   },
 }
 

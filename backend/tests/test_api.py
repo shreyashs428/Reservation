@@ -237,3 +237,37 @@ def test_decision_cannot_be_changed_after_approval(client):
     r = client.post(f"/api/admin/bookings/{ref}/reject", headers=ADMIN, json={"reason": "Changed my mind"})
     assert r.status_code == 409
     assert r.json()["code"] == "ALREADY_DECIDED"
+
+
+def test_departure_day_is_open_for_next_arrival_after_approval(client):
+    ref = book(client, 10, 2).json()["reference"]
+    assert client.post(f"/api/admin/bookings/{ref}/approve", headers=ADMIN).status_code == 200
+    other = {"email": "next@example.com", "phone": "9123456780"}
+    # arrive on the day the approved stay leaves
+    assert book(client, 12, 1, **other).status_code == 201
+    # leave on the day the approved stay arrives
+    assert book(client, 9, 1, email="before@example.com", phone="9123456781").status_code == 201
+    nights = {n["date"] for n in client.get("/api/availability", params={"start": d(0), "end": d(30)}).json()["nights"]}
+    assert d(10) in nights and d(11) in nights and d(12) in nights and d(9) in nights
+
+
+def test_block_edges_allow_arrival_and_departure(client):
+    client.post("/api/admin/blocks", headers=ADMIN, json={"start_date": d(20), "end_date": d(22)})
+    # leave on the block's first day, arrive on the day it ends
+    assert book(client, 19, 1).status_code == 201
+    assert book(client, 22, 1, email="b@example.com", phone="9123456782").status_code == 201
+    # a stay running into the block is refused
+    assert book(client, 21, 1, email="c@example.com", phone="9123456783").status_code == 409
+
+
+def test_config_and_emails_show_expected_times_without_check_in_words(client):
+    cfg = client.get("/api/config").json()
+    assert cfg["arrival_time"] == "12:00 PM" and cfg["departure_time"] == "11:00 AM"
+    sender.outbox.clear()
+    assert book(client, 6, 1).status_code == 201
+    for m in sender.outbox:
+        text = m.get_body(preferencelist=("plain",)).get_content()
+        html = m.get_body(preferencelist=("html",)).get_content()
+        assert "Expected arrival" in text and "12:00 PM" in text and "11:00 AM" in text
+        for body in (text, html, m["Subject"]):
+            assert "check-in" not in body.lower() and "check-out" not in body.lower()

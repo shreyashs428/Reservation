@@ -1,7 +1,7 @@
 {#- Label/value details table. Import with: {% from "_details.html" import details with context %} -#}
 {%- macro row(label, first=False) -%}
 <tr>
-  <td valign="top" width="104" style="width:104px;padding:11px 8px 11px 14px;{% if not first %}border-top:1px solid #e9e4d6;{% endif %}font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#6e6653;">{{ label }}</td>
+  <td valign="top" width="132" style="width:132px;padding:11px 8px 11px 14px;{% if not first %}border-top:1px solid #e9e4d6;{% endif %}font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#6e6653;">{{ label }}</td>
   <td valign="top" style="padding:11px 14px 11px 0;{% if not first %}border-top:1px solid #e9e4d6;{% endif %}font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;color:#22201a;">{{ caller() }}</td>
 </tr>
 {%- endmacro -%}
@@ -9,8 +9,8 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0;border:1px solid #e9e4d6;border-radius:10px;border-collapse:separate;">
   {% call row("Reference", first=True) %}<strong style="font-weight:600;letter-spacing:0.3px;">{{ b.reference }}</strong>{% endcall %}
   {% if guest %}{% call row("Guest") %}{{ b.guest_name }}{% endcall %}{% endif %}
-  {% call row("Check-in") %}<strong style="font-weight:600;">{{ b.check_in|nice_date }}</strong>{% endcall %}
-  {% call row("Check-out") %}<strong style="font-weight:600;">{{ b.check_out|nice_date }}</strong>{% endcall %}
+  {% call row("Expected arrival") %}<strong style="font-weight:600;">{{ b.check_in|nice_date }}</strong>{% if arrival_time %}<br><span style="color:#6e6653;">around {{ arrival_time }}</span>{% endif %}{% endcall %}
+  {% call row("Expected departure") %}<strong style="font-weight:600;">{{ b.check_out|nice_date }}</strong>{% if departure_time %}<br><span style="color:#6e6653;">by {{ departure_time }}</span>{% endif %}{% endcall %}
   {% call row("Stay") %}{{ b.nights }} {{ nights_word }}{% endcall %}
   {% if guest %}
   {% call row("Email") %}<a href="mailto:{{ b.guest_email }}" style="color:#245238;text-decoration:underline;word-break:break-word;overflow-wrap:anywhere;">{{ b.guest_email }}</a>{% endcall %}

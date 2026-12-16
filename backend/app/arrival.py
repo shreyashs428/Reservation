@@ -8,8 +8,6 @@ GUIDE_FILE = Path(__file__).parent / "data" / "arrival_guide.json"
 TEXT_FIELDS = [
     ("map_link", "Location"),
     ("address", "Address"),
-    ("check_in_time", "Check-in"),
-    ("check_out_time", "Check-out"),
     ("getting_there", "Getting there"),
     ("at_the_gate", "At the gate"),
     ("wifi", "Wi-Fi"),

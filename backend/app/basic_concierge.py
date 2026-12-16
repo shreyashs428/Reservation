@@ -94,7 +94,7 @@ def _list(stays: list[dict]) -> str:
 
 
 RULES = (
-    "Here's how it works: pick 1 to {max} nights on the calendar, check-in any day from today up to "
+    "Here's how it works: pick 1 to {max} nights on the calendar, arrive any day from today up to "
     "{days} days ahead, then send the short form with your name, email, phone and a note about who's "
     "coming. The owner approves or declines every request personally and you get an email either way. "
     "Nothing is confirmed until that email arrives, and no payment is taken on this website."
@@ -133,7 +133,7 @@ def chat(db: Session, messages: list[dict[str, str]]) -> ChatAnswer:
     if check_in:
         if check_in > last:
             return answer(
-                f"Requests open {settings.advance_days} days ahead, so the latest check-in right now is "
+                f"Requests open {settings.advance_days} days ahead, so the latest arrival day right now is "
                 f"{last:%a} {last.day} {last:%b}. Please check back closer to the date."
             )
         result = check_stay(db, check_in.isoformat(), (check_in + timedelta(days=nights)).isoformat())

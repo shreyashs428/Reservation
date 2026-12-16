@@ -25,7 +25,7 @@ const STRINGS = {
     too_far: 'Bookings open {days} days ahead, so {date} can’t be requested yet.',
     booked: 'The night of {date} is already booked.',
     pending: 'The night of {date} has been requested by someone else.',
-    order: 'Check-out has to be after check-in.',
+    order: 'The departure day has to be after the arrival day.',
     max: ({ n }) => `A stay can be at most ${n === 1 ? '1 night' : `${n} nights`}.`,
   },
   hi: {
@@ -33,7 +33,7 @@ const STRINGS = {
     too_far: 'बुकिंग {days} दिन पहले से खुलती है, इसलिए {date} के लिए अभी अनुरोध नहीं किया जा सकता।',
     booked: '{date} की रात पहले से बुक है।',
     pending: '{date} की रात के लिए किसी और ने अनुरोध किया है।',
-    order: 'चेक-आउट की तारीख़ चेक-इन के बाद होनी चाहिए।',
+    order: 'प्रस्थान की तारीख़ आगमन के बाद होनी चाहिए।',
     max: ({ n }) => `एक बार में ज़्यादा से ज़्यादा ${n} रात रुक सकते हैं।`,
   },
   gu: {
@@ -41,7 +41,7 @@ const STRINGS = {
     too_far: 'બુકિંગ {days} દિવસ અગાઉથી ખુલે છે, એટલે {date} માટે હજી વિનંતી કરી શકાતી નથી.',
     booked: '{date} ની રાત પહેલેથી બુક છે.',
     pending: '{date} ની રાત માટે બીજા કોઈએ વિનંતી કરી છે.',
-    order: 'ચેક-આઉટ ચેક-ઇન પછી હોવું જોઈએ.',
+    order: 'પ્રસ્થાન આગમન પછી હોવું જોઈએ.',
     max: ({ n }) => `એક વખતમાં વધુમાં વધુ ${n} રાત રોકાઈ શકાય.`,
   },
 }

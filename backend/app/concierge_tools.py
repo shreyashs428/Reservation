@@ -31,7 +31,7 @@ def _stay_label(ci: date, co: date) -> str:
 
 
 def window() -> tuple[date, date]:
-    """First and last allowed check-in dates."""
+    """First and last allowed arrival dates."""
     t = today()
     return t, t + timedelta(days=settings.advance_days)
 
@@ -72,7 +72,7 @@ def find_free_stays(
     weekends_only: bool = False,
     limit: int = 4,
 ) -> dict[str, Any]:
-    """Free stays of `nights` nights with check-in between from_date and to_date (inclusive)."""
+    """Free stays of `nights` nights with arrival between from_date and to_date (inclusive)."""
     first, last = window()
     try:
         start = max(first, date.fromisoformat(from_date)) if from_date else first
@@ -96,7 +96,7 @@ def find_free_stays(
                     continue
         d += timedelta(days=1)
     return {
-        "searched": f"check-in {_day(start)} to {_day(end)}, {nights} night{'' if nights == 1 else 's'}"
+        "searched": f"arrival {_day(start)} to {_day(end)}, {nights} night{'' if nights == 1 else 's'}"
         + (", weekends only" if weekends_only else ""),
         "stays": stays,
     }
@@ -170,7 +170,7 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "find_free_stays",
         "description": (
-            "Search the live calendar for free stays. Give the earliest and latest check-in dates to search "
+            "Search the live calendar for free stays. Give the earliest and latest arrival dates to search "
             "(YYYY-MM-DD, or null for the whole open window), the number of nights (1 or 2), whether to "
             "return only weekend stays (starting Friday or Saturday), and how many stays to return (1 to 6)."
         ),

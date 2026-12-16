@@ -176,7 +176,7 @@ def test_day_plan_uses_only_known_places(client, fake):
     assert f"/my-booking?ref={ref}" in html and "Manage your booking" in text
     # The request lists one entry per day of the stay (2 nights: 3 days).
     content = fake.calls[1]["messages"][0]["content"]
-    assert content.count("- Day ") == 3 and "arrival day" in content and "check-out day" in content
+    assert content.count("- Day ") == 3 and "arrival day" in content and "departure day" in content
     assert fake.calls[1]["system"][0]["cache_control"] == {"type": "ephemeral"}
     assert "id adalaj-stepwell" in fake.calls[1]["system"][0]["text"]
 

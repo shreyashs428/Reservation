@@ -68,7 +68,7 @@ def test_daily_summary_once_a_day_and_only_with_news(client, monkeypatch):
 
 def test_confirmation_includes_filled_arrival_guide(client, tmp_path, monkeypatch):
     guide = tmp_path / "guide.json"
-    guide.write_text('{"check_in_time": "After 12 noon", "house_rules": ["No loud music after 10 pm"], "wifi": "", "emergency": [{"label": "Emergency", "phone": "112"}]}')
+    guide.write_text('{"getting_there": "After 12 noon", "house_rules": ["No loud music after 10 pm"], "wifi": "", "emergency": [{"label": "Emergency", "phone": "112"}]}')
     monkeypatch.setattr(arrival, "GUIDE_FILE", guide)
     book(client, 4)
     token = owner_token()

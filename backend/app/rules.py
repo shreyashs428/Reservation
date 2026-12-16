@@ -42,7 +42,7 @@ def validate_stay(
     if nights > max_nights:
         raise RuleError("MAX_NIGHTS", f"A booking can be at most {max_nights} nights.")
     if check_in < today_:
-        raise RuleError("PAST_DATE", "Check-in can't be in the past.")
+        raise RuleError("PAST_DATE", "The arrival day can't be in the past.")
     if check_in > today_ + timedelta(days=advance_days):
         raise RuleError("TOO_FAR", f"Bookings open {advance_days} days ahead.")
     return nights

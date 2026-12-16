@@ -7,13 +7,13 @@
 Note from the guest:
     {{ b.cancel_reason|replace("\n", "\n    ") }}
 {% endif %}
-Reference:  {{ b.reference }}
-Guest:      {{ b.guest_name }}
-Check-in:   {{ b.check_in|nice_date }}
-Check-out:  {{ b.check_out|nice_date }}
-Stay:       {{ b.nights }} {{ nights_word }}
-Email:      {{ b.guest_email }}
-Phone:      {{ b.guest_phone }}
+Reference:          {{ b.reference }}
+Guest:              {{ b.guest_name }}
+Expected arrival:   {{ b.check_in|nice_date }}{% if arrival_time %}, around {{ arrival_time }}{% endif %}
+Expected departure: {{ b.check_out|nice_date }}{% if departure_time %}, by {{ departure_time }}{% endif %}
+Stay:               {{ b.nights }} {{ nights_word }}
+Email:              {{ b.guest_email }}
+Phone:              {{ b.guest_phone }}
 
 Owner area: {{ admin_url }}
 

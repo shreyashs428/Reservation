@@ -14,6 +14,8 @@ class ConfigOut(BaseModel):
     property_lng: float | None = None
     max_nights: int
     advance_days: int
+    arrival_time: str = ""
+    departure_time: str = ""
     today: date
     assistant_enabled: bool = False
     chat_mode: str = "off"  # "ai" | "basic" | "off"

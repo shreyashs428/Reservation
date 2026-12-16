@@ -2,10 +2,10 @@ Dear {{ b.guest_name }},
 
 Your booking at {{ property_name }} is confirmed. We look forward to welcoming you.
 
-Reference:  {{ b.reference }}
-Check-in:   {{ b.check_in|nice_date }}
-Check-out:  {{ b.check_out|nice_date }}
-Stay:       {{ b.nights }} {{ nights_word }}
+Reference:          {{ b.reference }}
+Expected arrival:   {{ b.check_in|nice_date }}{% if arrival_time %}, around {{ arrival_time }}{% endif %}
+Expected departure: {{ b.check_out|nice_date }}{% if departure_time %}, by {{ departure_time }}{% endif %}
+Stay:               {{ b.nights }} {{ nights_word }}
 
 {% if guide["items"] or guide.house_rules or guide.contacts %}ARRIVAL GUIDE
 {% for label, value, is_link in guide["items"] %}{{ (label ~ ":").ljust(15) }}{{ value }}

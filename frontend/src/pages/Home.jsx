@@ -9,7 +9,7 @@
 */
 import { addDays, differenceInCalendarMonths } from 'date-fns'
 import { motion } from 'framer-motion'
-import { ArrowRight, CalendarDays, ChevronDown, DoorOpen, Info, MailCheck, MapPin, RefreshCw, Send, Users } from 'lucide-react'
+import { ArrowRight, CalendarDays, ChevronDown, Clock, DoorOpen, Info, MailCheck, MapPin, RefreshCw, Send, Users } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import BookingForm from '../components/BookingForm'
@@ -38,14 +38,16 @@ const STRINGS = {
     seal_top: 'PRIVATE STAYS',
     seal_bottom: 'GUJARAT',
     shortcuts: 'Plan your visit shortcuts',
-    sc_free: 'Next free check-in',
-    sc_free_today: 'Check in today',
+    sc_free: 'Next free arrival day',
+    sc_free_today: 'Arrive today',
     sc_free_none: 'No dates in booking window',
     sc_tour: 'Explore the farmhouse',
     sc_tour_detail: 'Walk through the house',
     sc_nearby: 'Around Ahmedabad',
     sc_nearby_detail: 'Browse {n} places',
     stat_window: 'days ahead you can book',
+    arrive_at: 'Expected arrival around',
+    leave_by: 'Expected departure by',
     stat_nights: 'nights per stay, at most',
     stat_rooms: 'stops on the house tour',
     stat_places: 'places to visit nearby',
@@ -56,7 +58,7 @@ const STRINGS = {
     plan_sub: 'Select your dates and send a request for the owner to review.',
     plan_rules: 'Up to {nights} · Book up to {days} days ahead',
     cal_title: 'Availability Calendar',
-    cal_sub: 'Choose your check-in and check-out dates.',
+    cal_sub: 'Choose your expected arrival and departure dates.',
     form_title: 'Request a Stay',
     form_sub: 'Share your details with the owner.',
     eyebrow: 'Farmhouse near Ahmedabad',
@@ -69,16 +71,16 @@ const STRINGS = {
     fact_email: 'The owner confirms by email',
     cta_dates: 'Check dates',
     book_title: 'Choose your nights',
-    book_sub: 'Pick a check-in day, then a check-out day. Stays are up to {nights}.',
-    book_sub_plain: 'Pick a check-in day, then a check-out day.',
+    book_sub: 'Pick your arrival day, then your departure day. Stays are up to {nights}.',
+    book_sub_plain: 'Pick your arrival day, then your departure day.',
     load_error: 'Couldn’t load the calendar',
     reload: 'Retry',
     your_stay: 'Your stay',
     hint_preselect_bad: 'We couldn’t preselect {range}: {problem} Please pick other dates.',
-    hint_preselect_bad_in: 'We couldn’t preselect that check-in: {problem}',
+    hint_preselect_bad_in: 'We couldn’t preselect that arrival day: {problem}',
     hint_preselected: '{range} is selected. Add your details to send the request.',
-    hint_checkin_selected: 'Check-in selected. Now pick your check-out day (up to {nights}).',
-    hint_pick_checkout: 'Now pick your check-out day (up to {nights}).',
+    hint_checkin_selected: 'Arrival day selected. Now pick your departure day (up to {nights}).',
+    hint_pick_checkout: 'Now pick your departure day (up to {nights}).',
     taken_title: 'Those dates were just taken',
     taken_text: 'Someone else requested them a moment ago. The calendar has been refreshed, please pick other dates.',
     check_fields: 'Please check the highlighted details.',
@@ -91,8 +93,8 @@ const STRINGS = {
     how_title: 'Three simple steps',
     step: 'Step {n}: ',
     s1_title: 'Pick your nights',
-    s1_text: 'Choose a check-in day within the next {days} days and stay up to {nights}.',
-    s1_text_plain: 'Choose a check-in day in the booking window and how many nights you’d like.',
+    s1_text: 'Choose a arrival day within the next {days} days and stay up to {nights}.',
+    s1_text_plain: 'Choose a arrival day in the booking window and how many nights you’d like.',
     s2_title: 'Send your request',
     s2_text: 'Tell us who’s coming. Your dates are held while the owner reviews your request.',
     s3_title: 'Get the answer by email',
@@ -114,14 +116,16 @@ const STRINGS = {
     seal_top: 'PRIVATE STAYS',
     seal_bottom: 'GUJARAT',
     shortcuts: 'आपकी यात्रा के लिए शॉर्टकट',
-    sc_free: 'अगला खाली चेक-इन',
-    sc_free_today: 'आज ही चेक-इन करें',
+    sc_free: 'आगमन का अगला खाली दिन',
+    sc_free_today: 'आज ही पहुँचें',
     sc_free_none: 'बुकिंग की अवधि में कोई तारीख़ खाली नहीं',
     sc_tour: 'फ़ार्महाउस देखें',
     sc_tour_detail: 'घर के अंदर घूमें',
     sc_nearby: 'अहमदाबाद के आसपास',
     sc_nearby_detail: '{n} जगहें देखें',
     stat_window: 'दिन पहले तक बुकिंग',
+    arrive_at: 'अनुमानित आगमन लगभग',
+    leave_by: 'अनुमानित प्रस्थान, इस समय तक:',
     stat_nights: 'रातें, एक बार में ज़्यादा से ज़्यादा',
     stat_rooms: 'घर के टूर में पड़ाव',
     stat_places: 'आस-पास घूमने की जगहें',
@@ -132,7 +136,7 @@ const STRINGS = {
     plan_sub: 'अपनी तारीख़ें चुनें और मालिक को अनुरोध भेजें।',
     plan_rules: '{nights} तक · {days} दिन पहले तक बुकिंग',
     cal_title: 'उपलब्धता कैलेंडर',
-    cal_sub: 'अपनी चेक-इन और चेक-आउट की तारीख़ें चुनें।',
+    cal_sub: 'अपनी अनुमानित आगमन और प्रस्थान की तारीख़ें चुनें।',
     form_title: 'ठहरने का अनुरोध',
     form_sub: 'मालिक के साथ अपनी जानकारी साझा करें।',
     eyebrow: 'अहमदाबाद के पास फ़ार्महाउस',
@@ -145,23 +149,23 @@ const STRINGS = {
     fact_email: 'मालिक ईमेल से पक्का करते हैं',
     cta_dates: 'तारीख़ें देखें',
     book_title: 'अपनी रातें चुनें',
-    book_sub: 'पहले चेक-इन का दिन चुनें, फिर चेक-आउट का। एक बार में {nights} तक रुक सकते हैं।',
-    book_sub_plain: 'पहले चेक-इन का दिन चुनें, फिर चेक-आउट का।',
+    book_sub: 'पहले आगमन का दिन चुनें, फिर प्रस्थान का। एक बार में {nights} तक रुक सकते हैं।',
+    book_sub_plain: 'पहले आगमन का दिन चुनें, फिर प्रस्थान का।',
     load_error: 'कैलेंडर लोड नहीं हो सका',
     reload: 'फिर कोशिश करें',
     your_stay: 'आपका ठहराव',
     hint_preselect_bad: '{range} पहले से नहीं चुन सके: {problem} कृपया दूसरी तारीख़ें चुनें।',
-    hint_preselect_bad_in: 'वह चेक-इन पहले से नहीं चुन सके: {problem}',
+    hint_preselect_bad_in: 'आगमन का वह दिन पहले से नहीं चुन सके: {problem}',
     hint_preselected: '{range} चुन लिया गया है। अनुरोध भेजने के लिए अपनी जानकारी भरें।',
-    hint_checkin_selected: 'चेक-इन चुन लिया गया। अब चेक-आउट का दिन चुनें ({nights} तक)।',
-    hint_pick_checkout: 'अब चेक-आउट का दिन चुनें ({nights} तक)।',
+    hint_checkin_selected: 'आगमन का दिन चुन लिया गया। अब प्रस्थान का दिन चुनें ({nights} तक)।',
+    hint_pick_checkout: 'अब प्रस्थान का दिन चुनें ({nights} तक)।',
     taken_title: 'ये तारीख़ें अभी-अभी किसी और ने ले लीं',
     taken_text: 'किसी और ने थोड़ी देर पहले इनके लिए अनुरोध किया। कैलेंडर अपडेट कर दिया गया है, कृपया दूसरी तारीख़ें चुनें।',
     check_fields: 'कृपया लाल निशान वाली जानकारी जाँच लें।',
     cant_request: 'इन तारीख़ों के लिए अनुरोध नहीं हो सकता',
     err_MIN_NIGHTS: 'कृपया कम से कम एक रात चुनें।',
     err_MAX_NIGHTS: 'एक बुकिंग में ज़्यादा से ज़्यादा {nights} हो सकती हैं।',
-    err_PAST_DATE: 'चेक-इन की तारीख़ बीत चुकी है।',
+    err_PAST_DATE: 'आगमन की तारीख़ बीत चुकी है।',
     err_TOO_FAR: 'बुकिंग {days} दिन पहले से खुलती है।',
     too_many: 'बहुत ज़्यादा अनुरोध',
     too_many_text: 'कृपया एक मिनट रुककर फिर से कोशिश करें।',
@@ -173,8 +177,8 @@ const STRINGS = {
     how_title: 'तीन आसान क़दम',
     step: 'क़दम {n}: ',
     s1_title: 'अपनी रातें चुनें',
-    s1_text: 'अगले {days} दिनों में से चेक-इन का कोई दिन चुनें और {nights} तक रुकें।',
-    s1_text_plain: 'बुकिंग के लिए खुले दिनों में से चेक-इन का दिन चुनें, और कितनी रातें रुकना है।',
+    s1_text: 'अगले {days} दिनों में से आगमन का कोई दिन चुनें और {nights} तक रुकें।',
+    s1_text_plain: 'बुकिंग के लिए खुले दिनों में से आगमन का दिन चुनें, और कितनी रातें रुकना है।',
     s2_title: 'अपना अनुरोध भेजें',
     s2_text: 'बताएँ कि कौन-कौन आ रहा है। जब तक मालिक आपका अनुरोध देखते हैं, आपकी तारीख़ें रोककर रखी जाती हैं।',
     s3_title: 'ईमेल से जवाब पाएँ',
@@ -196,14 +200,16 @@ const STRINGS = {
     seal_top: 'PRIVATE STAYS',
     seal_bottom: 'GUJARAT',
     shortcuts: 'તમારી મુલાકાત માટે શૉર્ટકટ',
-    sc_free: 'આગામી ખાલી ચેક-ઇન',
-    sc_free_today: 'આજે જ ચેક-ઇન કરો',
+    sc_free: 'આગમનનો આગામી ખાલી દિવસ',
+    sc_free_today: 'આજે જ પહોંચો',
     sc_free_none: 'બુકિંગના સમયગાળામાં કોઈ તારીખ ખાલી નથી',
     sc_tour: 'ફાર્મહાઉસ જુઓ',
     sc_tour_detail: 'ઘરની અંદર ફરો',
     sc_nearby: 'અમદાવાદની આસપાસ',
     sc_nearby_detail: '{n} જગ્યાઓ જુઓ',
     stat_window: 'દિવસ અગાઉ સુધી બુકિંગ',
+    arrive_at: 'અપેક્ષિત આગમન આશરે',
+    leave_by: 'અપેક્ષિત પ્રસ્થાન, આ સમય સુધીમાં:',
     stat_nights: 'રાત, એક વારમાં વધુમાં વધુ',
     stat_rooms: 'ઘરના ટૂરમાં પડાવ',
     stat_places: 'આસપાસ ફરવાની જગ્યાઓ',
@@ -214,7 +220,7 @@ const STRINGS = {
     plan_sub: 'તમારી તારીખો પસંદ કરો અને માલિકને વિનંતી મોકલો.',
     plan_rules: '{nights} સુધી · {days} દિવસ અગાઉ સુધી બુકિંગ',
     cal_title: 'ઉપલબ્ધતા કૅલેન્ડર',
-    cal_sub: 'તમારી ચેક-ઇન અને ચેક-આઉટની તારીખો પસંદ કરો.',
+    cal_sub: 'તમારી અપેક્ષિત આગમન અને પ્રસ્થાનની તારીખો પસંદ કરો.',
     form_title: 'રોકાણની વિનંતી',
     form_sub: 'માલિક સાથે તમારી વિગતો શેર કરો.',
     eyebrow: 'અમદાવાદ પાસે ફાર્મહાઉસ',
@@ -227,23 +233,23 @@ const STRINGS = {
     fact_email: 'માલિક ઈમેલથી પાકું કરે છે',
     cta_dates: 'તારીખો જુઓ',
     book_title: 'તમારી રાતો પસંદ કરો',
-    book_sub: 'પહેલાં ચેક-ઇનનો દિવસ પસંદ કરો, પછી ચેક-આઉટનો. એક વખતમાં {nights} સુધી રોકાઈ શકાય.',
-    book_sub_plain: 'પહેલાં ચેક-ઇનનો દિવસ પસંદ કરો, પછી ચેક-આઉટનો.',
+    book_sub: 'પહેલાં આગમનનો દિવસ પસંદ કરો, પછી પ્રસ્થાનનો. એક વખતમાં {nights} સુધી રોકાઈ શકાય.',
+    book_sub_plain: 'પહેલાં આગમનનો દિવસ પસંદ કરો, પછી પ્રસ્થાનનો.',
     load_error: 'કૅલેન્ડર લોડ ન થઈ શક્યું',
     reload: 'ફરી પ્રયાસ કરો',
     your_stay: 'તમારું રોકાણ',
     hint_preselect_bad: '{range} અગાઉથી પસંદ ન થઈ શક્યું: {problem} કૃપા કરીને બીજી તારીખો પસંદ કરો.',
-    hint_preselect_bad_in: 'એ ચેક-ઇન અગાઉથી પસંદ ન થઈ શક્યું: {problem}',
+    hint_preselect_bad_in: 'આગમનનો એ દિવસ અગાઉથી પસંદ ન થઈ શક્યો: {problem}',
     hint_preselected: '{range} પસંદ થઈ ગયું છે. વિનંતી મોકલવા માટે તમારી વિગતો ભરો.',
-    hint_checkin_selected: 'ચેક-ઇન પસંદ થઈ ગયું. હવે ચેક-આઉટનો દિવસ પસંદ કરો ({nights} સુધી).',
-    hint_pick_checkout: 'હવે ચેક-આઉટનો દિવસ પસંદ કરો ({nights} સુધી).',
+    hint_checkin_selected: 'આગમનનો દિવસ પસંદ થઈ ગયો. હવે પ્રસ્થાનનો દિવસ પસંદ કરો ({nights} સુધી).',
+    hint_pick_checkout: 'હવે પ્રસ્થાનનો દિવસ પસંદ કરો ({nights} સુધી).',
     taken_title: 'આ તારીખો હમણાં જ બીજા કોઈએ લઈ લીધી',
     taken_text: 'બીજા કોઈએ થોડી વાર પહેલાં આ માટે વિનંતી કરી. કૅલેન્ડર અપડેટ કરી દીધું છે, કૃપા કરીને બીજી તારીખો પસંદ કરો.',
     check_fields: 'કૃપા કરીને લાલ નિશાનવાળી વિગતો તપાસી લો.',
     cant_request: 'આ તારીખો માટે વિનંતી થઈ શકતી નથી',
     err_MIN_NIGHTS: 'કૃપા કરીને ઓછામાં ઓછી એક રાત પસંદ કરો.',
     err_MAX_NIGHTS: 'એક બુકિંગમાં વધુમાં વધુ {nights} હોઈ શકે.',
-    err_PAST_DATE: 'ચેક-ઇનની તારીખ વીતી ગઈ છે.',
+    err_PAST_DATE: 'આગમનની તારીખ વીતી ગઈ છે.',
     err_TOO_FAR: 'બુકિંગ {days} દિવસ અગાઉથી ખુલે છે.',
     too_many: 'ઘણી બધી વિનંતીઓ',
     too_many_text: 'કૃપા કરીને એક મિનિટ રાહ જોઈને ફરી પ્રયાસ કરો.',
@@ -255,8 +261,8 @@ const STRINGS = {
     how_title: 'ત્રણ સરળ પગલાં',
     step: 'પગલું {n}: ',
     s1_title: 'તમારી રાતો પસંદ કરો',
-    s1_text: 'આગામી {days} દિવસમાંથી ચેક-ઇનનો કોઈ દિવસ પસંદ કરો અને {nights} સુધી રોકાઓ.',
-    s1_text_plain: 'બુકિંગ માટે ખુલ્લા દિવસોમાંથી ચેક-ઇનનો દિવસ પસંદ કરો, અને કેટલી રાત રોકાવું છે તે.',
+    s1_text: 'આગામી {days} દિવસમાંથી આગમનનો કોઈ દિવસ પસંદ કરો અને {nights} સુધી રોકાઓ.',
+    s1_text_plain: 'બુકિંગ માટે ખુલ્લા દિવસોમાંથી આગમનનો દિવસ પસંદ કરો, અને કેટલી રાત રોકાવું છે તે.',
     s2_title: 'તમારી વિનંતી મોકલો',
     s2_text: 'કોણ કોણ આવે છે તે જણાવો. માલિક તમારી વિનંતી જુએ ત્યાં સુધી તમારી તારીખો રોકી રાખવામાં આવે છે.',
     s3_title: 'ઈમેલથી જવાબ મેળવો',
@@ -397,7 +403,7 @@ export default function Home() {
     )
   }
 
-  // The check-in and check-out boxes take you to the calendar to pick there.
+  // The arrival and departure boxes take you to the calendar to pick there.
   const goToCalendar = (date) => {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     calendarRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
@@ -414,7 +420,7 @@ export default function Home() {
       return
     }
     setNudge(false)
-    // With both dates set, the next day tapped should set a new check-out, so keep only the check-in.
+    // With both dates set, the next day tapped should set a new departure, so keep only the arrival.
     if (range.end) changeRange({ start: range.start, end: null })
     goToCalendar(addDays(range.start, 1))
   }
@@ -590,6 +596,18 @@ export default function Home() {
                   </Alert>
                 )}
               </div>
+              {config?.arrival_time && config?.departure_time && (
+                <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-[#ecdcc9] bg-[#fbf3ea]/80 px-3 py-2.5 text-sm text-ink-muted">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock aria-hidden className="h-4 w-4 shrink-0 text-forest-700" />
+                    {t('arrive_at')} <strong className="font-semibold text-ink">{config.arrival_time}</strong>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock aria-hidden className="h-4 w-4 shrink-0 text-forest-700" />
+                    {t('leave_by')} <strong className="font-semibold text-ink">{config.departure_time}</strong>
+                  </span>
+                </p>
+              )}
             </div>
           </motion.section>
 

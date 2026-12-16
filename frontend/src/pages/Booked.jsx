@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Check, Copy, Mail, DoorOpen, MapPinned } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Clock, Copy, Mail, DoorOpen, MapPinned } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import Confetti from '../components/Confetti'
@@ -15,6 +15,7 @@ const STRINGS = {
     doc_title: 'Request sent · {name}',
     share_date: 'EEE, d MMM',
     title: 'Request sent',
+    times: 'Please plan to arrive around {arrive} on {from} and leave by {leave} on {to}.',
     thanks_held: ({ name }) => `Thank you${name ? `, ${name}` : ''}. Your dates are held for you while the family reviews your request.`,
     thanks_plain: 'Thank you. Keep your reference handy: the family replies by email once they’ve reviewed your request.',
     copy_pre: 'A copy is on its way to ',
@@ -52,6 +53,7 @@ const STRINGS = {
     doc_title: 'अनुरोध भेजा गया · {name}',
     share_date: 'EEE, d MMMM',
     title: 'अनुरोध भेजा गया',
+    times: 'कृपया {from} को लगभग {arrive} पहुँचें और {to} को {leave} तक निकलें।',
     thanks_held: ({ name }) =>
       `धन्यवाद${name ? `, ${name}` : ''}। जब तक परिवार आपका अनुरोध देख रहा है, आपकी तारीखें आपके लिए रोककर रखी गई हैं।`,
     thanks_plain: 'धन्यवाद। अपना रेफ़रेंस संभालकर रखें: परिवार आपका अनुरोध देखने के बाद ईमेल से जवाब देगा।',
@@ -90,6 +92,7 @@ const STRINGS = {
     doc_title: 'વિનંતી મોકલાઈ · {name}',
     share_date: 'EEE, d MMM',
     title: 'વિનંતી મોકલાઈ ગઈ',
+    times: 'કૃપા કરીને {from}ના રોજ આશરે {arrive} પહોંચો અને {to}ના રોજ {leave} સુધીમાં નીકળો.',
     thanks_held: ({ name }) =>
       `આભાર${name ? `, ${name}` : ''}. પરિવાર તમારી વિનંતી જુએ ત્યાં સુધી તમારી તારીખો તમારા માટે રાખી મૂકી છે.`,
     thanks_plain: 'આભાર. તમારો રેફરન્સ સાચવી રાખો: પરિવાર તમારી વિનંતી જોયા પછી ઈમેલથી જવાબ આપશે.',
@@ -213,6 +216,17 @@ export default function Booked() {
             {booking && (
               <div className="border-t border-line px-5 py-5 sm:px-6 sm:py-6">
                 <Ticket checkIn={booking.check_in} checkOut={booking.check_out} nights={booking.nights} today={config?.today} />
+                {config?.arrival_time && config?.departure_time && (
+                  <p className="mt-4 flex items-start gap-2 rounded-lg bg-[#fbf3ea] px-3 py-2.5 text-sm leading-6 text-ink">
+                    <Clock aria-hidden className="mt-1 h-4 w-4 shrink-0 text-forest-700" />
+                    {t('times', {
+                      arrive: config.arrival_time,
+                      leave: config.departure_time,
+                      from: fmt(booking.check_in, t('share_date')),
+                      to: fmt(booking.check_out, t('share_date')),
+                    })}
+                  </p>
+                )}
               </div>
             )}
 
