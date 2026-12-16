@@ -53,10 +53,11 @@ class BookingCreate(BaseModel):
     check_out: date
     website: str = ""  # honeypot: real users never fill this
 
-    @field_validator("name", "comments")
+    # Strip before the length checks, so a name of only spaces is caught.
+    @field_validator("name", "comments", mode="before")
     @classmethod
-    def _strip(cls, v: str) -> str:
-        return v.strip()
+    def _strip(cls, v):
+        return v.strip() if isinstance(v, str) else v
 
     @field_validator("phone")
     @classmethod

@@ -213,3 +213,27 @@ def test_admin_list_flags_back_to_back_and_today(client):
     rows = client.get("/api/admin/bookings", headers=ADMIN).json()
     assert rows[0]["arriving_today"] is True
     assert rows[0]["back_to_back"] == [rows[1]["reference"]]
+
+
+def test_blank_name_is_rejected(client):
+    r = book(client, 5, name="     ")
+    assert r.status_code == 422
+    assert "name" in r.json()["fields"]
+
+
+def test_name_and_comments_are_trimmed(client):
+    r = book(client, 6, name="  Asha Patel  ", comments="  Two adults.  ")
+    assert r.status_code == 201
+    ref = r.json()["reference"]
+    rows = client.get("/api/admin/bookings", headers=ADMIN).json()
+    row = next(b for b in rows if b["reference"] == ref)
+    assert row["guest_name"] == "Asha Patel"
+    assert row["comments"] == "Two adults."
+
+
+def test_decision_cannot_be_changed_after_approval(client):
+    ref = book(client, 7).json()["reference"]
+    assert client.post(f"/api/admin/bookings/{ref}/approve", headers=ADMIN).status_code == 200
+    r = client.post(f"/api/admin/bookings/{ref}/reject", headers=ADMIN, json={"reason": "Changed my mind"})
+    assert r.status_code == 409
+    assert r.json()["code"] == "ALREADY_DECIDED"
