@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ArrowRight, Baby, CalendarDays, HeartHandshake, LayoutGrid, MapPinned, Navigation, Search, SearchX, Sparkles, X } from 'lucide-react'
+import { ArrowDownUp, ArrowRight, Baby, CalendarDays, HeartHandshake, LayoutGrid, MapPinned, Navigation, Search, SearchX, Sparkles, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { CATEGORY_TINT, PlaceCard, PlaceCardSkeleton } from '../components/nearby/PlaceCard'
@@ -130,6 +130,12 @@ export default function Nearby() {
   }, [matching, cat, sort])
 
   const loading = !places && !error
+
+  // The full list scrolls inside its own panel; start it at the top whenever the filters change.
+  const listRef = useRef(null)
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: 0 })
+  }, [cat, query, goodFor, sort])
   const filtered = cat !== 'all' || query.trim() !== '' || goodFor !== ''
   const catName = cat === 'all' ? '' : t(`cat_${cat}`)
   const sorts = SORTS.map((o) => ({ ...o, label: t(`sort_${o.value}`) }))
@@ -432,22 +438,43 @@ export default function Nearby() {
               />
             </Card>
           ) : (
-            <motion.ul layout className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              <AnimatePresence mode="popLayout">
-                {visible.map(({ place, km }, i) => (
-                  <motion.li key={place.id} layout>
-                    <PlaceCard
-                      place={place}
-                      km={km}
-                      origin={origin}
-                      index={i}
-                      directions={directionsUrl(place, origin)}
-                      mapsUrl={mapsSearchUrl(place)}
-                    />
-                  </motion.li>
-                ))}
-              </AnimatePresence>
-            </motion.ul>
+            <>
+            <div className="relative rounded-3xl border border-sand-200 bg-sand-50/70 shadow-inner">
+              <div
+                ref={listRef}
+                role="region"
+                tabIndex={0}
+                aria-label={catName || t('results_title')}
+                className="scroll-panel max-h-[68svh] overflow-y-auto rounded-3xl p-3 focus-visible:outline-2 focus-visible:outline-offset-2 sm:max-h-[720px] sm:p-5"
+              >
+                <motion.ul layout className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+                  <AnimatePresence mode="popLayout">
+                    {visible.map(({ place, km }, i) => (
+                      <motion.li key={place.id} layout>
+                        <PlaceCard
+                          place={place}
+                          km={km}
+                          origin={origin}
+                          index={i}
+                          directions={directionsUrl(place, origin)}
+                          mapsUrl={mapsSearchUrl(place)}
+                        />
+                      </motion.li>
+                    ))}
+                  </AnimatePresence>
+                </motion.ul>
+              </div>
+              {visible.length > 2 && (
+                <div aria-hidden className="pointer-events-none absolute inset-x-1 bottom-0 h-10 rounded-b-3xl bg-gradient-to-t from-sand-50 to-transparent" />
+              )}
+            </div>
+            {visible.length > 2 && (
+              <p className="mt-2 flex items-center justify-center gap-1.5 text-[12px] text-ink-subtle">
+                <ArrowDownUp aria-hidden className="h-3.5 w-3.5" />
+                {t('scroll_hint')}
+              </p>
+            )}
+            </>
           )}
         </div>
 

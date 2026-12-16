@@ -185,6 +185,29 @@
       transparent 3px 7px
     );
   }
+  /* A visible, on-brand scrollbar for panels that scroll inside the page. */
+  .scroll-panel {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-forest-400) var(--color-sand-100);
+    scrollbar-gutter: stable;
+    -webkit-overflow-scrolling: touch;
+  }
+  .scroll-panel::-webkit-scrollbar {
+    width: 10px;
+  }
+  .scroll-panel::-webkit-scrollbar-track {
+    background: var(--color-sand-100);
+    border-radius: 999px;
+    margin: 14px 0;
+  }
+  .scroll-panel::-webkit-scrollbar-thumb {
+    background: var(--color-forest-400);
+    border: 2px solid var(--color-sand-100);
+    border-radius: 999px;
+  }
+  .scroll-panel::-webkit-scrollbar-thumb:hover {
+    background: var(--color-forest-600);
+  }
   /* Hide scrollbars on horizontal scrollers (chip rows). */
   .no-scrollbar {
     scrollbar-width: none;
