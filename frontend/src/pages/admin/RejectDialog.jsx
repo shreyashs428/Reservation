@@ -116,7 +116,7 @@ export default function RejectDialog({ open, booking, adminKey, onClose, onRejec
                   setReason(r)
                   setError(null)
                 }}
-                className="h-auto! min-h-10 whitespace-normal py-2 text-left leading-5 sm:min-h-8 sm:py-1.5"
+                className="h-auto! min-h-10 max-w-full whitespace-normal py-2 text-left leading-5 lg:min-h-8 lg:py-1.5"
               >
                 {r}
               </Chip>

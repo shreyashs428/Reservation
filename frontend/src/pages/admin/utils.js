@@ -47,7 +47,7 @@ export const daysBetween = (a, b) => differenceInCalendarDays(fromIso(b), fromIs
 export const longDay = (s) => format(fromIso(s), 'EEEE, d MMMM')
 export const clockTime = (d) => format(d, 'h:mm a')
 
-/** "Today", "Tomorrow", "In 5 days" for a arrival date, relative to the farmhouse's today. */
+/** "Today", "Tomorrow", "In 5 days" for an arrival date, relative to the farmhouse's today. */
 export function arrivalLabel(checkIn, todayIso) {
   if (!todayIso) return null
   const d = daysBetween(todayIso, checkIn)

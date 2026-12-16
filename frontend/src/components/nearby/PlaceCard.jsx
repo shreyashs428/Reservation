@@ -114,7 +114,7 @@ export function PlaceCard({ place, km, origin, directions, mapsUrl, index = 0 })
               type="button"
               onClick={() => setTipOpen((o) => !o)}
               aria-expanded={tipOpen}
-              className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-marigold-700 hover:text-marigold-800"
+              className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-marigold-700 hover:text-marigold-800 lg:min-h-9"
             >
               <Lightbulb aria-hidden className="h-3.5 w-3.5" /> {t('show_tip')}
             </button>

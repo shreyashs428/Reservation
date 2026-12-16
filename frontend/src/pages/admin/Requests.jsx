@@ -76,7 +76,7 @@ export default function Requests({
             { value: 'pending', label: 'Pending', count: counts.pending },
             { value: 'confirmed', label: 'Confirmed', count: counts.confirmed },
           ]}
-          className="w-full md:w-auto [&_.tabular-nums]:text-ink-subtle [&>button]:flex-1 [&>button]:justify-center max-md:[&>button]:h-9"
+          className="w-full md:w-auto [&_.tabular-nums]:text-ink-subtle [&>button]:flex-1 [&>button]:justify-center"
         />
         <div className="relative w-full md:w-80">
           <Field
@@ -344,8 +344,9 @@ function BookingCard({ booking: b, todayIso, decisions, busy, notes, onDismissNo
       >
         {pending && <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-marigold-400" />}
         <div className="p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
+          {/* On narrow phones the status pill drops under the name instead of squeezing it. */}
+          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+            <div className="min-w-0 flex-1 basis-44">
               <h3 id={titleId} className="text-[15px] font-semibold leading-6 text-ink">
                 {b.guest_name}
               </h3>

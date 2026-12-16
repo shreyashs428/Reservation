@@ -302,7 +302,7 @@ export default function HouseTour() {
                     href={room.photo.page}
                     target="_blank"
                     rel="noreferrer"
-                    className="pointer-events-auto mt-2 inline-block text-[11px] text-white/60 underline-offset-2 hover:underline"
+                    className="pointer-events-auto mt-1 inline-flex min-h-6 items-center text-[11px] text-white/60 underline-offset-2 hover:underline"
                   >
                     {t('credit_line', { author: room.photo.author })}
                   </a>
@@ -374,6 +374,25 @@ export default function HouseTour() {
             <div className="mx-auto mt-3 max-w-md">
               <FloorPlan index={index} onPick={(i) => go(i)} t={t} />
             </div>
+            {/* The plan's rooms are small on a phone, so phones and tablets also get a list of rooms to tap. */}
+            <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:hidden">
+              {ROOMS.map((r, i) => (
+                <li key={r.id}>
+                  <button
+                    type="button"
+                    onClick={() => go(i)}
+                    aria-current={i === index ? 'step' : undefined}
+                    className={cx(
+                      'flex min-h-11 w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-600',
+                      i === index ? 'border-forest-600 bg-forest-600 text-white' : 'border-line bg-white text-ink hover:bg-forest-50',
+                    )}
+                  >
+                    <span className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs', i === index ? 'bg-white/20' : 'bg-sand-100 text-ink-muted')}>{i + 1}</span>
+                    <span className="min-w-0 leading-tight">{t(`r_${r.id}`)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           </Card>
           <Card className="p-4">
             <div className="flex items-start gap-3">

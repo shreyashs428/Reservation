@@ -162,7 +162,7 @@ export const ChatPanel = forwardRef(function ChatPanel({ chat, config, isDesktop
                       type="button"
                       onClick={() => submit(q)}
                       disabled={sending}
-                      className="inline-flex min-h-8 items-center rounded-full bg-surface px-3 py-1 text-left text-[13px] font-medium text-ink-muted ring-1 ring-inset ring-line-strong transition-colors hover:bg-sand-50 hover:text-ink disabled:opacity-60"
+                      className="inline-flex min-h-10 items-center rounded-full bg-surface px-3 py-1 text-left lg:min-h-8 text-[13px] font-medium text-ink-muted ring-1 ring-inset ring-line-strong transition-colors hover:bg-sand-50 hover:text-ink disabled:opacity-60"
                     >
                       {q}
                     </button>
@@ -236,7 +236,7 @@ export const ChatPanel = forwardRef(function ChatPanel({ chat, config, isDesktop
               }
             }}
             placeholder={t('placeholder')}
-            className="max-h-32 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-[15px] leading-5 text-ink outline-none placeholder:text-sand-500 focus-visible:outline-none md:text-sm"
+            className="max-h-32 min-h-10 flex-1 resize-none lg:min-h-8 bg-transparent py-1.5 text-[15px] leading-5 text-ink outline-none placeholder:text-sand-500 focus-visible:outline-none md:text-sm"
           />
           <IconButton
             type="submit"

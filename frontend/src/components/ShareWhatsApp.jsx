@@ -28,7 +28,7 @@ export default function ShareWhatsApp({ text, label, variant = 'button', classNa
   const t = useT(STRINGS)
   const cls =
     variant === 'link'
-      ? 'inline-flex items-center gap-1.5 hover:text-ink'
+      ? 'inline-flex min-h-11 items-center gap-1.5 hover:text-ink lg:min-h-0'
       : 'inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-surface px-4 text-sm font-medium text-ink shadow-xs ring-1 ring-inset ring-line-strong transition-colors hover:bg-sand-50 hover:ring-sand-400'
   return (
     <a href={whatsappUrl(text)} target="_blank" rel="noopener noreferrer" className={cx(cls, className)}>

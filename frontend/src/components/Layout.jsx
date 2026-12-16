@@ -55,7 +55,7 @@ export function LogoMark({ className = 'h-9 w-9 sm:h-10 sm:w-10' }) {
 export function Logo({ subtitle }) {
   const t = useT(STRINGS)
   return (
-    <Link to="/" className="group inline-flex shrink-0 items-center gap-2 rounded-lg min-[400px]:gap-2.5" aria-label={t('home')}>
+    <Link to="/" className="group inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg min-[400px]:gap-2.5" aria-label={t('home')}>
       <LogoMark />
       <span className="leading-none">
         <span className="block whitespace-nowrap font-display text-[18px] font-semibold leading-none tracking-[-.035em] text-ink min-[400px]:text-[20px] sm:text-[23px]">74, Vrindavan</span>
@@ -139,16 +139,16 @@ function Footer({ owner }) {
           </p>
         </div>
         {!owner && (
-          <nav aria-label={t('footer')} className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <nav aria-label={t('footer')} className="flex flex-wrap items-center gap-x-5 lg:gap-y-2">
             {NAV.map(({ to, key }) => (
-              <Link key={to} to={to} className="hover:text-ink">
+              <Link key={to} to={to} className="inline-flex min-h-11 items-center hover:text-ink lg:min-h-0">
                 {t(key)}
               </Link>
             ))}
-            <Link to="/my-booking" className="hover:text-ink">
+            <Link to="/my-booking" className="inline-flex min-h-11 items-center hover:text-ink lg:min-h-0">
               {t('my_booking')}
             </Link>
-            <Link to="/admin" className="inline-flex items-center gap-1.5 font-bold text-ink-muted hover:text-forest-700">
+            <Link to="/admin" className="inline-flex min-h-11 items-center gap-1.5 font-bold lg:min-h-0 text-ink-muted hover:text-forest-700">
               <KeyRound aria-hidden className="h-4 w-4" />
               {t('owner_area')}
             </Link>

@@ -83,7 +83,8 @@ export const IconButton = forwardRef(function IconButton(
   { label, icon: Icon, variant = 'ghost', size = 'md', className, ...props },
   ref,
 ) {
-  const sizes = { sm: 'h-8 w-8', md: 'h-10 w-10', lg: 'h-12 w-12' }
+  // Small icon buttons stay 40px on phones and tablets so they're easy to tap; 32px from desktop width.
+  const sizes = { sm: 'h-10 w-10 lg:h-8 lg:w-8', md: 'h-10 w-10', lg: 'h-12 w-12' }
   return (
     <button
       ref={ref}
@@ -361,7 +362,7 @@ export function Segmented({ options, value, onChange, label, className, size = '
             onClick={() => onChange(o.value)}
             className={cx(
               'inline-flex shrink-0 items-center gap-1.5 rounded-md font-medium transition-colors duration-150',
-              size === 'sm' ? 'h-9 px-3 text-[13px] lg:h-7 lg:px-2.5' : 'h-10 px-3 text-sm lg:h-8',
+              size === 'sm' ? 'h-10 px-3 text-[13px] lg:h-7 lg:px-2.5' : 'h-10 px-3 text-sm lg:h-8',
               selected ? 'bg-surface text-ink shadow-xs ring-1 ring-line' : 'text-ink-muted hover:text-ink',
             )}
           >

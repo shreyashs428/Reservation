@@ -211,7 +211,7 @@ export default function Nearby() {
           href={PHOTOS.bridge.page}
           target="_blank"
           rel="noreferrer"
-          className="absolute bottom-16 right-3 text-[10px] text-white/55 hover:underline sm:bottom-24 sm:right-6"
+          className="absolute bottom-16 right-3 inline-flex min-h-6 items-center text-[10px] text-white/55 hover:underline sm:bottom-24 sm:right-6"
         >
           {t('photo_credit', { author: PHOTOS.bridge.author })}
         </a>
