@@ -164,6 +164,28 @@ function Footer({ owner }) {
   )
 }
 
+/** The owner's way in: an icon button on phones, a dark pill with a key on wider screens. */
+function OwnerButton() {
+  const t = useT(STRINGS)
+  return (
+    <Link
+      to="/admin"
+      aria-label={t('owner_area')}
+      title={t('owner_area')}
+      className="group relative inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 overflow-hidden rounded-full bg-olive-800 text-sm font-bold text-white shadow-[0_6px_16px_-8px_rgb(38_47_34/0.7)] ring-1 ring-olive-900/20 transition-all duration-200 hover:-translate-y-px hover:bg-olive-900 hover:shadow-[0_10px_22px_-10px_rgb(38_47_34/0.8)] focus-visible:outline-2 focus-visible:outline-offset-2 active:translate-y-0 sm:w-auto sm:pl-3 sm:pr-4"
+    >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-white/15 opacity-0 transition-all duration-500 group-hover:left-[120%] group-hover:opacity-100 motion-reduce:hidden"
+      />
+      <span className="grid h-7 w-7 place-items-center rounded-full bg-white/12 ring-1 ring-white/20">
+        <KeyRound aria-hidden className="h-4 w-4 text-marigold-200 motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:-rotate-45" />
+      </span>
+      <span className="hidden sm:inline">{t('owner')}</span>
+    </Link>
+  )
+}
+
 export function Layout({ children }) {
   const { pathname } = useLocation()
   const owner = isOwnerPath(pathname)
@@ -198,6 +220,7 @@ export function Layout({ children }) {
             <div className="flex items-center gap-1 sm:gap-1.5">
               <LanguageSwitcher />
               <AskButton />
+              <OwnerButton />
             </div>
           )}
         </div>

@@ -44,7 +44,7 @@ export function AskButton() {
       <Sparkles aria-hidden className="h-[17px] w-[17px] motion-safe:transition-transform motion-safe:group-hover:rotate-12" />
       <span>
         {t('launcher')}
-        {lang === 'en' && <span className="hidden min-[380px]:inline"> {name}</span>}
+        {lang === 'en' && <span className="hidden xl:inline"> {name}</span>}
       </span>
     </button>
   )

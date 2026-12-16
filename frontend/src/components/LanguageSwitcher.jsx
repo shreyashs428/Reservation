@@ -16,7 +16,7 @@ export default function LanguageSwitcher({ className }) {
       <Languages aria-hidden className="h-4 w-4 shrink-0" />
       <span aria-hidden className="sm:hidden">{current.short}</span>
       <span aria-hidden className="hidden sm:inline">{current.label}</span>
-      <ChevronDown aria-hidden className="h-3.5 w-3.5 shrink-0 opacity-70" />
+      <ChevronDown aria-hidden className="hidden h-3.5 w-3.5 shrink-0 opacity-70 min-[400px]:block" />
       <select
         value={chosen}
         onChange={(e) => setLang(e.target.value)}

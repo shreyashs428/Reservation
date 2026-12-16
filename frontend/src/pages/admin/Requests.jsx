@@ -1,5 +1,5 @@
-import { CalendarCheck, CalendarDays, Check, CheckCheck, Inbox, Search, SearchX, X } from 'lucide-react'
-import { useMemo } from 'react'
+import { ArrowDownUp, CalendarCheck, CalendarDays, Check, CheckCheck, Inbox, Search, SearchX, X } from 'lucide-react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Alert, Button, Card, EmptyState, Field, IconButton, Kbd, Segmented, Skeleton, StatusPill, cx } from '../../components/ui'
 import { plural } from '../../lib/dates'
 import { ContactLinks, DateRange, DecisionNote, Flags, useMediaQuery } from './parts'
@@ -29,6 +29,12 @@ export default function Requests({
   onApprove,
   onReject,
 }) {
+  // The list scrolls inside its own panel; start it at the top whenever the filter or search changes.
+  const listRef = useRef(null)
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: 0 })
+  }, [filter, query])
+
   const desktop = useMediaQuery('(min-width: 1024px)')
 
   const matching = useMemo(() => list.filter((b) => matchesQuery(b, query)), [list, query])
@@ -123,11 +129,17 @@ export default function Requests({
             <Empty list={list} filter={filter} query={query} onClear={() => onQueryChange('')} />
           </Card>
         ) : desktop ? (
-          <Card className="overflow-hidden">
-            <div className="overflow-x-auto">
+          <Card className="relative overflow-hidden">
+            <div
+              ref={listRef}
+              role="region"
+              tabIndex={0}
+              aria-label="Booking requests"
+              className="scroll-panel max-h-[min(640px,70vh)] overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2"
+            >
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">Upcoming booking requests</caption>
-                <thead className="bg-sand-25 text-[13px] text-ink-subtle">
+                <thead className="sticky top-0 z-10 bg-sand-25 text-[13px] text-ink-subtle shadow-[inset_0_-1px_0_var(--color-sand-200)]">
                   <tr>
                     <th scope="col" className="w-[36%] py-2.5 pl-5 pr-4 font-medium">
                       Guest
@@ -153,11 +165,30 @@ export default function Requests({
             </div>
           </Card>
         ) : (
-          <ul className="space-y-3">
-            {visible.map((b) => (
-              <BookingCard key={b.reference} booking={b} {...rowProps} />
-            ))}
-          </ul>
+          <div className="relative rounded-2xl border border-sand-200 bg-sand-50/70 shadow-inner">
+            <div
+              ref={listRef}
+              role="region"
+              tabIndex={0}
+              aria-label="Booking requests"
+              className="scroll-panel max-h-[68svh] overflow-y-auto rounded-2xl p-2.5 focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              <ul className="space-y-3">
+                {visible.map((b) => (
+                  <BookingCard key={b.reference} booking={b} {...rowProps} />
+                ))}
+              </ul>
+            </div>
+            {visible.length > 2 && (
+              <div aria-hidden className="pointer-events-none absolute inset-x-1 bottom-0 h-8 rounded-b-2xl bg-gradient-to-t from-sand-50 to-transparent" />
+            )}
+          </div>
+        )}
+        {!loading && visible.length > 2 && (
+          <p className="mt-2 flex items-center justify-center gap-1.5 text-[12px] text-ink-subtle">
+            <ArrowDownUp aria-hidden className="h-3.5 w-3.5" />
+            Scroll inside the list to see every request
+          </p>
         )}
       </div>
     </section>
