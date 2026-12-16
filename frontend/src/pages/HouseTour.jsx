@@ -178,7 +178,7 @@ function FloorPlan({ index, onPick, t }) {
               x={x + w / 2}
               y={y + h / 2 + 1.2}
               textAnchor="middle"
-              className={cx('pointer-events-none select-none text-[3.2px] font-medium', active ? 'fill-white' : 'fill-ink-muted')}
+              className={cx('pointer-events-none select-none text-[2.5px] font-medium', active ? 'fill-white' : 'fill-ink-muted')}
             >
               {t(`r_${room.id}`)}
             </text>
@@ -384,7 +384,7 @@ export default function HouseTour() {
           <Card className="p-4">
             <h2 className="text-sm font-semibold text-ink">{t('plan')}</h2>
             <p className="text-xs text-ink-subtle">{t('plan_hint')}</p>
-            <div className="mt-3">
+            <div className="mx-auto mt-3 max-w-md">
               <FloorPlan index={index} onPick={(i) => go(i)} t={t} />
             </div>
           </Card>

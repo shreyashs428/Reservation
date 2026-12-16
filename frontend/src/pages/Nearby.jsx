@@ -223,7 +223,7 @@ export default function Nearby() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="flex flex-col gap-3 rounded-3xl bg-white p-3 shadow-[0_24px_60px_-28px_rgba(63,28,20,0.55)] ring-1 ring-sand-200 sm:flex-row sm:items-center sm:p-4"
+          className="flex flex-col gap-3 rounded-3xl bg-white p-3 shadow-[0_24px_60px_-28px_rgba(63,28,20,0.55)] ring-1 ring-sand-200 sm:p-4 lg:flex-row lg:items-center"
         >
           <div className="relative flex-1">
             <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-subtle" />
@@ -366,7 +366,7 @@ export default function Nearby() {
                       viewport={{ once: true }}
                       transition={{ delay: i * 0.08 }}
                       whileHover={{ y: -6 }}
-                      className="group relative block h-64 w-[80%] shrink-0 snap-start overflow-hidden rounded-3xl shadow-[0_20px_50px_-28px_rgba(63,28,20,0.7)] md:w-auto"
+                      className="group relative block h-72 w-[80%] shrink-0 snap-start overflow-hidden rounded-3xl shadow-[0_20px_50px_-28px_rgba(63,28,20,0.7)] md:w-auto"
                     >
                       <img src={photo.srcSmall} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-110" />
                       <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
@@ -377,8 +377,8 @@ export default function Nearby() {
                         <span className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold', CATEGORY_TINT[place.category])}>
                           <Icon aria-hidden className="h-3 w-3" /> {t(`cat_${place.category}`)}
                         </span>
-                        <span className="mt-2 block font-display text-2xl font-semibold leading-tight">{place.name}</span>
-                        <span className="mt-1 line-clamp-2 block text-sm text-white/80">{place.summary}</span>
+                        <span className="mt-2 line-clamp-2 font-display text-xl font-semibold leading-tight lg:text-2xl">{place.name}</span>
+                        <span className="mt-1 line-clamp-2 text-sm text-white/80">{place.summary}</span>
                         <span className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-marigold-200">
                           <Navigation aria-hidden className="h-4 w-4" /> {t('directions')}
                           <ArrowRight aria-hidden className="h-4 w-4 transition group-hover:translate-x-1" />
