@@ -69,3 +69,12 @@ docker run -p 8000:8000 -v vrindavan-data:/data --env-file backend/.env vrindava
 | `/booked/:reference` | Guests | Confirmation that the request was sent |
 | `/review/:token` | Owner (from email) | Approve, or reject with a reason |
 | `/admin` | Owner (password) | Block family dates, see upcoming guests |
+| `/map` | Guests | 3D satellite map of the location, the visitor's distance, route and Google Maps directions |
+
+### Map location
+
+The pin on `/map` is set in one place: `frontend/src/config/location.js`, or `VITE_LOCATION_*` values in
+`frontend/.env` (see `frontend/.env.example`) before `npm run build`. The current pin is an approximate spot in
+Ahmedabad; set `VITE_LOCATION_LAT` / `VITE_LOCATION_LNG` to the real pin and `VITE_LOCATION_PLACEHOLDER=false`.
+The map uses free OpenFreeMap tiles and Esri imagery, and road routes come from the public OSRM demo server
+(best effort; the page falls back to a straight line). No keys are needed.

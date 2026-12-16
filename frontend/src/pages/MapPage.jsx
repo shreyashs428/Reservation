@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Box,
   CalendarDays,
+  Car,
   Compass,
   ExternalLink,
   Home,
@@ -10,59 +11,62 @@ import {
   Layers,
   LocateFixed,
   Map as MapIcon,
+  MapPin,
   Maximize2,
   Minimize2,
+  Navigation,
   Pause,
   Play,
+  Ruler,
   Satellite,
-  ZoomOut,
 } from 'lucide-react'
-import { Component, Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { useFullscreen } from '../components/map/useFullscreen'
 import { supportsWebGL2 } from '../components/map/webgl'
 import { ButtonLink, Card, Page, PageHeader, Spinner, cx } from '../components/ui'
-import { CITY_CENTRE, distanceKm, formatKm } from '../lib/geo'
+import { LOCATION, googleDirectionsUrl } from '../config/location'
+import { distanceKm, formatKm } from '../lib/geo'
 import { useT } from '../lib/i18n'
-import { useConfig } from '../lib/useConfig'
+import { roadRoute } from '../lib/route'
 
 const MapScene = lazy(() => import('../components/map/MapScene'))
-
-/** Sample coordinates: farmland on the western edge of Ahmedabad. Not the real farmhouse. */
-export const SAMPLE_LOCATION = { lng: 72.4046, lat: 23.0712, label: 'Farmland west of Ahmedabad' }
 
 const STRINGS = {
   en: {
     doc_title: '3D map · {name}',
     eyebrow: '3D map',
-    title: 'See where you will stay',
-    description: 'Fly in over the farmland and look around a 3D model of the plot: the house, verandah, lawn and compound wall.',
-    sample_badge: 'Sample location',
-    sample_note: 'This pin is a sample location for the demo. The exact address is shared once your stay is confirmed.',
+    title: 'Find us on the map',
+    description: 'A 3D satellite view of the location. Share your location to see how far you are and get directions.',
+    placeholder_badge: 'Approximate pin',
+    placeholder_note: 'This pin is approximate for now. The exact spot will be updated soon.',
     loading: 'Loading the map…',
     map: 'Map',
     satellite: 'Satellite',
     orbit_on: 'Stop rotating',
     orbit_off: 'Rotate',
-    view_3d: '3D',
-    view_2d: '2D',
-    recenter: 'Back to the house',
-    zoom_out: 'Show the area',
+    recenter: 'Back to the location',
+    show_both: 'Show me and the location',
     fullscreen: 'Full screen',
     exit_fullscreen: 'Exit full screen',
-    open_maps: 'Open in Google Maps',
     fail_title: "The 3D map can't load here",
-    fail_body: 'Your browser or connection could not show the map. You can still see the sample location in Google Maps.',
+    fail_body: 'Your browser or connection could not show the map. You can still get directions in Google Maps.',
     hint: 'Drag to move. Two fingers (or right-click) to tilt and turn.',
-    legend: 'On the model',
-    l_house: 'House',
-    l_roof: 'Tiled roof',
-    l_verandah: 'Verandah',
-    l_lawn: 'Lawn',
-    l_pool: 'Pool',
-    l_gazebo: 'Gazebo',
-    from_city: 'From the city centre',
-    drive: 'About {min} min by car',
-    like: 'Like the setting?',
+    loc_title: 'Your location',
+    loc_ask: 'Share your location to see the distance and the route from where you are.',
+    loc_button: 'Use my location',
+    loc_asking: 'Waiting for your browser…',
+    loc_retry: 'Try again',
+    loc_denied: 'Location is blocked for this site. Allow it in your browser settings, or get directions without it.',
+    loc_unsupported: "Your browser can't share its location. You can still get directions.",
+    loc_error: "We couldn't find your location. Check that location is on, then try again.",
+    loc_ok: 'Location found',
+    straight: 'Straight-line distance',
+    by_road: 'By road',
+    by_road_time: 'about {min} min by car',
+    road_unknown: 'Road route not available, showing a straight line.',
+    directions: 'Directions in Google Maps',
+    directions_note_from: 'Opens Google Maps with your location as the start and {name} as the destination.',
+    directions_note_to: 'Opens Google Maps with {name} as the destination.',
     check_dates: 'Check dates',
     house_tour: 'Walk through the house',
     explore: 'Explore nearby',
@@ -70,81 +74,82 @@ const STRINGS = {
   hi: {
     doc_title: '3D मैप · {name}',
     eyebrow: '3D मैप',
-    title: 'देखिए आप कहाँ ठहरेंगे',
-    description: 'खेतों के ऊपर से उड़कर आइए और प्लॉट का 3D मॉडल देखिए: घर, बरामदा, लॉन और चारदीवारी।',
-    sample_badge: 'नमूना लोकेशन',
-    sample_note: 'यह पिन डेमो के लिए एक नमूना लोकेशन है। ठहरना पक्का होने के बाद सही पता बताया जाता है।',
+    title: 'मैप पर हमें खोजिए',
+    description: 'जगह का 3D सैटेलाइट नज़ारा। अपनी लोकेशन शेयर करें, दूरी देखें और रास्ता पाएँ।',
+    placeholder_badge: 'अनुमानित पिन',
+    placeholder_note: 'यह पिन अभी अनुमानित है। सही जगह जल्द अपडेट की जाएगी।',
     loading: 'मैप लोड हो रहा है…',
     map: 'मैप',
     satellite: 'सैटेलाइट',
     orbit_on: 'घुमाना रोकें',
     orbit_off: 'घुमाएँ',
-    recenter: 'घर पर वापस',
-    zoom_out: 'आस-पास देखें',
+    recenter: 'जगह पर वापस जाएँ',
+    show_both: 'मुझे और जगह दोनों दिखाएँ',
     fullscreen: 'फ़ुल स्क्रीन',
     exit_fullscreen: 'फ़ुल स्क्रीन बंद करें',
-    open_maps: 'Google Maps में खोलें',
     fail_title: '3D मैप यहाँ लोड नहीं हो सका',
-    fail_body: 'आपका ब्राउज़र या कनेक्शन मैप नहीं दिखा सका। नमूना लोकेशन Google Maps में देख सकते हैं।',
-    hint: 'खिसकाने के लिए खींचें। झुकाने और घुमाने के लिए दो उँगलियाँ।',
-    legend: 'मॉडल में',
-    l_house: 'घर',
-    l_roof: 'खपरैल छत',
-    l_verandah: 'बरामदा',
-    l_lawn: 'लॉन',
-    l_pool: 'पूल',
-    l_gazebo: 'गज़ेबो',
-    from_city: 'शहर के बीच से',
-    drive: 'कार से लगभग {min} मिनट',
-    like: 'जगह पसंद आई?',
+    fail_body: 'आपका ब्राउज़र या कनेक्शन मैप नहीं दिखा सका। आप फिर भी Google Maps में रास्ता देख सकते हैं।',
+    hint: 'खींचकर घुमाएँ। झुकाने और मोड़ने के लिए दो उँगलियाँ (या राइट-क्लिक) इस्तेमाल करें।',
+    loc_title: 'आपकी लोकेशन',
+    loc_ask: 'अपनी लोकेशन शेयर करें, ताकि आपसे दूरी और रास्ता दिख सके।',
+    loc_button: 'मेरी लोकेशन इस्तेमाल करें',
+    loc_asking: 'ब्राउज़र के जवाब का इंतज़ार…',
+    loc_retry: 'फिर से कोशिश करें',
+    loc_denied: 'इस साइट के लिए लोकेशन बंद है। ब्राउज़र सेटिंग में इसे चालू करें, या इसके बिना रास्ता देखें।',
+    loc_unsupported: 'आपका ब्राउज़र लोकेशन शेयर नहीं कर सकता। आप फिर भी रास्ता देख सकते हैं।',
+    loc_error: 'आपकी लोकेशन नहीं मिली। लोकेशन चालू है, यह जाँचकर फिर कोशिश करें।',
+    loc_ok: 'लोकेशन मिल गई',
+    straight: 'सीधी दूरी',
+    by_road: 'सड़क से',
+    by_road_time: 'कार से लगभग {min} मिनट',
+    road_unknown: 'सड़क का रास्ता नहीं मिला, सीधी रेखा दिखाई जा रही है।',
+    directions: 'Google Maps में रास्ता',
+    directions_note_from: 'Google Maps खुलेगा, शुरुआत आपकी लोकेशन से और मंज़िल {name}।',
+    directions_note_to: 'Google Maps खुलेगा, मंज़िल {name}।',
     check_dates: 'तारीखें देखें',
-    house_tour: 'घर के अंदर घूमें',
-    explore: 'आस-पास घूमें',
+    house_tour: 'घर का टूर',
+    explore: 'आसपास घूमें',
   },
   gu: {
     doc_title: '3D નકશો · {name}',
     eyebrow: '3D નકશો',
-    title: 'જુઓ તમે ક્યાં રોકાશો',
-    description: 'ખેતરો ઉપરથી ઊડીને આવો અને પ્લૉટનું 3D મૉડલ જુઓ: ઘર, ઓસરી, લૉન અને કમ્પાઉન્ડ વૉલ.',
-    sample_badge: 'નમૂનાનું લોકેશન',
-    sample_note: 'આ પિન ડેમો માટેનું નમૂનાનું લોકેશન છે. રોકાણ પાકું થયા પછી ચોક્કસ સરનામું જણાવવામાં આવે છે.',
-    loading: 'નકશો લોડ થાય છે…',
+    title: 'નકશા પર અમને શોધો',
+    description: 'જગ્યાનો 3D સેટેલાઇટ દૃશ્ય. તમારું લોકેશન શેર કરો, અંતર જુઓ અને રસ્તો મેળવો.',
+    placeholder_badge: 'અંદાજિત પિન',
+    placeholder_note: 'આ પિન હાલ અંદાજિત છે. સાચી જગ્યા જલ્દી અપડેટ થશે.',
+    loading: 'નકશો લોડ થઈ રહ્યો છે…',
     map: 'નકશો',
     satellite: 'સેટેલાઇટ',
     orbit_on: 'ફેરવવાનું બંધ કરો',
     orbit_off: 'ફેરવો',
-    recenter: 'ઘર પર પાછા',
-    zoom_out: 'આસપાસ જુઓ',
+    recenter: 'જગ્યા પર પાછા જાઓ',
+    show_both: 'મને અને જગ્યાને બતાવો',
     fullscreen: 'ફુલ સ્ક્રીન',
     exit_fullscreen: 'ફુલ સ્ક્રીન બંધ કરો',
-    open_maps: 'Google Maps માં ખોલો',
     fail_title: '3D નકશો અહીં લોડ ન થયો',
-    fail_body: 'તમારું બ્રાઉઝર અથવા કનેક્શન નકશો બતાવી ન શક્યું. નમૂનાનું લોકેશન Google Maps માં જોઈ શકો છો.',
-    hint: 'ખસેડવા માટે ખેંચો. નમાવવા અને ફેરવવા બે આંગળીઓ.',
-    legend: 'મૉડલમાં',
-    l_house: 'ઘર',
-    l_roof: 'નળિયાંની છત',
-    l_verandah: 'ઓસરી',
-    l_lawn: 'લૉન',
-    l_pool: 'પૂલ',
-    l_gazebo: 'ગઝેબો',
-    from_city: 'શહેરના કેન્દ્રથી',
-    drive: 'કારમાં આશરે {min} મિનિટ',
-    like: 'જગ્યા ગમી?',
+    fail_body: 'તમારું બ્રાઉઝર કે કનેક્શન નકશો બતાવી શક્યું નહીં. તમે છતાં Google Mapsમાં રસ્તો જોઈ શકો છો.',
+    hint: 'ખસેડવા માટે ખેંચો. નમાવવા અને ફેરવવા બે આંગળી (કે રાઇટ-ક્લિક) વાપરો.',
+    loc_title: 'તમારું લોકેશન',
+    loc_ask: 'તમારાથી અંતર અને રસ્તો જોવા માટે તમારું લોકેશન શેર કરો.',
+    loc_button: 'મારું લોકેશન વાપરો',
+    loc_asking: 'બ્રાઉઝરના જવાબની રાહ…',
+    loc_retry: 'ફરી પ્રયાસ કરો',
+    loc_denied: 'આ સાઇટ માટે લોકેશન બંધ છે. બ્રાઉઝર સેટિંગમાં ચાલુ કરો, અથવા તેના વગર રસ્તો જુઓ.',
+    loc_unsupported: 'તમારું બ્રાઉઝર લોકેશન શેર કરી શકતું નથી. તમે છતાં રસ્તો જોઈ શકો છો.',
+    loc_error: 'તમારું લોકેશન મળ્યું નહીં. લોકેશન ચાલુ છે તે તપાસી ફરી પ્રયાસ કરો.',
+    loc_ok: 'લોકેશન મળ્યું',
+    straight: 'સીધું અંતર',
+    by_road: 'રસ્તા દ્વારા',
+    by_road_time: 'કારથી આશરે {min} મિનિટ',
+    road_unknown: 'રસ્તાનો માર્ગ મળ્યો નહીં, સીધી રેખા બતાવીએ છીએ.',
+    directions: 'Google Mapsમાં રસ્તો',
+    directions_note_from: 'Google Maps ખુલશે, શરૂઆત તમારા લોકેશનથી અને મંજિલ {name}.',
+    directions_note_to: 'Google Maps ખુલશે, મંજિલ {name}.',
     check_dates: 'તારીખો જુઓ',
-    house_tour: 'ઘરની અંદર ફરો',
+    house_tour: 'ઘરની ટૂર',
     explore: 'આસપાસ ફરો',
   },
 }
-
-const LEGEND = [
-  ['l_house', '#f1e6d2'],
-  ['l_roof', '#a64d34'],
-  ['l_verandah', '#e6d3b3'],
-  ['l_lawn', '#7f9c5a'],
-  ['l_pool', '#5aa5c8'],
-  ['l_gazebo', '#c4805f'],
-]
 
 class SceneBoundary extends Component {
   state = { failed: false }
@@ -188,9 +193,32 @@ function ToolButton({ label, onClick, active, children, className }) {
   )
 }
 
+/** Browser geolocation with explicit states: idle, asking, ok, denied, unsupported, error. */
+function useVisitorLocation() {
+  const [status, setStatus] = useState(() => (typeof navigator !== 'undefined' && navigator.geolocation ? 'idle' : 'unsupported'))
+  const [pos, setPos] = useState(null)
+
+  const ask = useCallback(() => {
+    if (!navigator.geolocation) {
+      setStatus('unsupported')
+      return
+    }
+    setStatus('asking')
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setPos({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy })
+        setStatus('ok')
+      },
+      (err) => setStatus(err?.code === 1 ? 'denied' : 'error'),
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },
+    )
+  }, [])
+
+  return { status, pos, ask }
+}
+
 export default function MapPage() {
-  const { config } = useConfig()
-  const name = config?.property_name || '74, Vrindavan'
+  const name = LOCATION.name
   const t = useT(STRINGS)
   const reducedMotion = useReducedMotion()
   useDocumentTitle(t('doc_title', { name }))
@@ -199,29 +227,50 @@ export default function MapPage() {
   const scene = useRef(null)
   const { isFullscreen, mode, toggle } = useFullscreen(frame)
   const [state, setState] = useState(() => (supportsWebGL2() ? 'loading' : 'failed'))
-  const [satellite, setSatellite] = useState(false)
+  const [satellite, setSatellite] = useState(true)
   const [orbiting, setOrbiting] = useState(false)
   const [is3d, setIs3d] = useState(true)
+  const [route, setRoute] = useState(null) // { km, minutes } from the road router, or 'none'
+  const { status, pos, ask } = useVisitorLocation()
 
-  const center = [SAMPLE_LOCATION.lng, SAMPLE_LOCATION.lat]
-  const km = distanceKm(CITY_CENTRE, SAMPLE_LOCATION)
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${SAMPLE_LOCATION.lat},${SAMPLE_LOCATION.lng}`
+  const center = [LOCATION.lng, LOCATION.lat]
+  const straightKm = pos ? distanceKm(pos, LOCATION) : null
+  const directions = googleDirectionsUrl(LOCATION, pos)
+
+  // Ask for the visitor's location as soon as the page opens; the button retries.
+  useEffect(() => {
+    ask()
+  }, [ask])
 
   useEffect(() => {
-    // Let the map fill its new frame after entering or leaving full screen.
     const id = setTimeout(() => scene.current?.resize(), 60)
     return () => clearTimeout(id)
   }, [isFullscreen])
 
-  const onReady = () => {
-    setState('ready')
-    if (!reducedMotion) {
-      setTimeout(() => {
-        scene.current?.setOrbit(true)
-        setOrbiting(true)
-      }, 4400)
+  // Once both the map and the visitor's position are known: marker, line, then the road route.
+  useEffect(() => {
+    if (state !== 'ready' || !pos) return undefined
+    let cancelled = false
+    scene.current?.setUser(pos)
+    scene.current?.setRoute([[pos.lng, pos.lat], center])
+    scene.current?.fitBoth(pos)
+    setRoute(null)
+    roadRoute(pos, LOCATION).then((r) => {
+      if (cancelled) return
+      if (r) {
+        scene.current?.setRoute(r.coordinates)
+        setRoute({ km: r.km, minutes: r.minutes })
+      } else {
+        setRoute('none')
+      }
+    })
+    return () => {
+      cancelled = true
     }
-  }
+    // center is derived from the fixed LOCATION.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, pos])
+
   const stopOrbit = () => {
     scene.current?.setOrbit(false)
     setOrbiting(false)
@@ -241,6 +290,14 @@ export default function MapPage() {
     scene.current?.setPitch3D(next)
     setIs3d(next)
   }
+
+  const locMessage = {
+    idle: t('loc_ask'),
+    asking: t('loc_asking'),
+    denied: t('loc_denied'),
+    unsupported: t('loc_unsupported'),
+    error: t('loc_error'),
+  }[status]
 
   return (
     <Page className="container-page py-8 sm:py-14">
@@ -263,8 +320,10 @@ export default function MapPage() {
               <MapScene
                 ref={scene}
                 center={center}
+                label={`${name}, ${LOCATION.address}`}
+                satellite={satellite}
                 reducedMotion={!!reducedMotion}
-                onReady={onReady}
+                onReady={() => setState('ready')}
                 onFail={() => setState('failed')}
                 onUserMove={stopOrbit}
               />
@@ -304,24 +363,29 @@ export default function MapPage() {
               </span>
               <h2 className="mt-4 font-display text-xl font-semibold text-ink">{t('fail_title')}</h2>
               <p className="mt-2 text-sm leading-6 text-ink-muted">{t('fail_body')}</p>
-              <a href={mapsUrl} target="_blank" rel="noreferrer" className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-forest-700 px-4 text-sm font-medium text-white">
-                <ExternalLink aria-hidden className="h-4 w-4" /> {t('open_maps')}
+              <a href={directions} target="_blank" rel="noreferrer" className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-forest-700 px-4 text-sm font-medium text-white">
+                <Navigation aria-hidden className="h-4 w-4" /> {t('directions')}
               </a>
             </div>
           </div>
         )}
 
-        {/* Sample-location badge */}
+        {/* Location name */}
         <motion.div
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
           className="pointer-events-none absolute left-3 top-3 max-w-[70%] rounded-2xl bg-white/90 px-3 py-2 shadow-sm ring-1 ring-black/10 backdrop-blur sm:left-4 sm:top-4"
         >
-          <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-marigold-700">
-            <Info aria-hidden className="h-3.5 w-3.5" /> {t('sample_badge')}
+          {LOCATION.placeholder && (
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-marigold-700">
+              <Info aria-hidden className="h-3.5 w-3.5" /> {t('placeholder_badge')}
+            </span>
+          )}
+          <span className="mt-0.5 flex items-center gap-1.5 truncate text-sm font-semibold text-ink">
+            <MapPin aria-hidden className="h-4 w-4 shrink-0 text-clay-600" /> <span className="truncate">{name}</span>
           </span>
-          <span className="mt-0.5 block truncate text-sm font-medium text-ink">{name}</span>
+          <span className="block truncate text-xs text-ink-muted">{LOCATION.address}</span>
         </motion.div>
 
         {state === 'ready' && (
@@ -332,8 +396,8 @@ export default function MapPage() {
           >
             <div className="inline-flex rounded-xl bg-white/90 p-1 shadow-sm ring-1 ring-black/10 backdrop-blur" role="group" aria-label={t('map')}>
               {[
-                [false, MapIcon, t('map')],
                 [true, Satellite, t('satellite')],
+                [false, MapIcon, t('map')],
               ].map(([value, Icon, label]) => (
                 <button
                   key={label}
@@ -351,19 +415,21 @@ export default function MapPage() {
                 </button>
               ))}
             </div>
-            <ToolButton label={orbiting ? t('orbit_on') : t('orbit_off')} onClick={toggleOrbit} active={orbiting}>
-              {orbiting ? <Pause aria-hidden className="h-4 w-4" /> : <Play aria-hidden className="h-4 w-4" />}
-            </ToolButton>
             <ToolButton label={is3d ? '2D' : '3D'} onClick={toggle3d}>
               {is3d ? <Layers aria-hidden className="h-4 w-4" /> : <Box aria-hidden className="h-4 w-4" />}
               <span className="text-xs font-semibold">{is3d ? '2D' : '3D'}</span>
             </ToolButton>
+            <ToolButton label={orbiting ? t('orbit_on') : t('orbit_off')} onClick={toggleOrbit} active={orbiting} className="max-[399px]:hidden">
+              {orbiting ? <Pause aria-hidden className="h-4 w-4" /> : <Play aria-hidden className="h-4 w-4" />}
+            </ToolButton>
             <ToolButton label={t('recenter')} onClick={() => scene.current?.recenter()}>
-              <LocateFixed aria-hidden className="h-4 w-4" />
+              <MapPin aria-hidden className="h-4 w-4" />
             </ToolButton>
-            <ToolButton label={t('zoom_out')} onClick={() => scene.current?.zoomOut()} className="max-[399px]:hidden">
-              <ZoomOut aria-hidden className="h-4 w-4" />
-            </ToolButton>
+            {pos && (
+              <ToolButton label={t('show_both')} onClick={() => scene.current?.fitBoth(pos)}>
+                <LocateFixed aria-hidden className="h-4 w-4" />
+              </ToolButton>
+            )}
             <ToolButton label={isFullscreen ? t('exit_fullscreen') : t('fullscreen')} onClick={toggle}>
               {isFullscreen ? <Minimize2 aria-hidden className="h-4 w-4" /> : <Maximize2 aria-hidden className="h-4 w-4" />}
             </ToolButton>
@@ -374,34 +440,76 @@ export default function MapPage() {
       <p className="mt-3 text-center text-xs text-ink-subtle sm:text-left">{t('hint')}</p>
 
       <div className="mt-6 grid gap-4 md:grid-cols-3">
-        <Card className="p-5 md:col-span-2">
+        <Card className="p-5 md:col-span-2" data-testid="distance-card">
           <div className="flex items-start gap-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-marigold-50 text-marigold-700">
-              <Info aria-hidden className="h-4 w-4" />
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-forest-50 text-forest-700">
+              <LocateFixed aria-hidden className="h-4 w-4" />
             </span>
-            <div className="min-w-0">
-              <h2 className="text-[15px] font-semibold text-ink">{t('sample_badge')}</h2>
-              <p className="mt-1 text-sm leading-6 text-ink-subtle">{t('sample_note')}</p>
-              <h3 className="mt-4 text-xs font-semibold uppercase tracking-wider text-ink-subtle">{t('legend')}</h3>
-              <ul className="mt-2 flex flex-wrap gap-2">
-                {LEGEND.map(([key, color]) => (
-                  <li key={key} className="inline-flex items-center gap-1.5 rounded-full bg-sand-50 px-2.5 py-1 text-xs text-ink-muted ring-1 ring-sand-200">
-                    <span className="h-2.5 w-2.5 rounded-full ring-1 ring-black/10" style={{ background: color }} />
-                    {t(key)}
-                  </li>
-                ))}
-              </ul>
-              <a href={mapsUrl} target="_blank" rel="noreferrer" className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-forest-700 hover:underline">
-                <ExternalLink aria-hidden className="h-4 w-4" /> {t('open_maps')}
-              </a>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[15px] font-semibold text-ink">{status === 'ok' ? t('loc_ok') : t('loc_title')}</h2>
+
+              {status !== 'ok' && (
+                <>
+                  <p className="mt-1 text-sm leading-6 text-ink-subtle" role="status">{locMessage}</p>
+                  {status !== 'unsupported' && (
+                    <button
+                      type="button"
+                      onClick={ask}
+                      disabled={status === 'asking'}
+                      className="mt-3 inline-flex h-11 items-center gap-2 rounded-xl bg-forest-700 px-4 text-sm font-medium text-white shadow-sm transition hover:bg-forest-800 disabled:opacity-60"
+                    >
+                      {status === 'asking' ? <Spinner className="h-4 w-4" /> : <LocateFixed aria-hidden className="h-4 w-4" />}
+                      {status === 'idle' || status === 'asking' ? t('loc_button') : t('loc_retry')}
+                    </button>
+                  )}
+                </>
+              )}
+
+              {status === 'ok' && straightKm != null && (
+                <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-2xl bg-sand-50 p-4 ring-1 ring-sand-200">
+                    <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-subtle">
+                      <Ruler aria-hidden className="h-3.5 w-3.5" /> {t('straight')}
+                    </p>
+                    <p className="mt-1 font-display text-3xl font-semibold text-ink" data-testid="straight-km">{formatKm(straightKm)}</p>
+                  </div>
+                  <div className="rounded-2xl bg-sand-50 p-4 ring-1 ring-sand-200">
+                    <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-subtle">
+                      <Car aria-hidden className="h-3.5 w-3.5" /> {t('by_road')}
+                    </p>
+                    {route && route !== 'none' ? (
+                      <>
+                        <p className="mt-1 font-display text-3xl font-semibold text-ink">{formatKm(route.km)}</p>
+                        <p className="text-sm text-ink-muted">{t('by_road_time', { min: route.minutes })}</p>
+                      </>
+                    ) : route === 'none' ? (
+                      <p className="mt-2 text-sm text-ink-muted">{t('road_unknown')}</p>
+                    ) : (
+                      <p className="mt-3"><Spinner className="h-5 w-5" /></p>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+
+              {LOCATION.placeholder && <p className="mt-4 text-xs leading-5 text-marigold-800">{t('placeholder_note')}</p>}
             </div>
           </div>
         </Card>
+
         <Card className="flex flex-col gap-4 p-5">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">{t('from_city')}</p>
-            <p className="mt-1 font-display text-3xl font-semibold text-ink">{formatKm(km * 1.3)}</p>
-            <p className="text-sm text-ink-muted">{t('drive', { min: Math.round((km * 1.3) / 0.45) })}</p>
+            <a
+              href={directions}
+              target="_blank"
+              rel="noreferrer"
+              data-testid="directions-link"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-clay-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-clay-700"
+            >
+              <Navigation aria-hidden className="h-4 w-4" /> {t('directions')} <ExternalLink aria-hidden className="h-3.5 w-3.5 opacity-80" />
+            </a>
+            <p className="mt-2 text-xs leading-5 text-ink-subtle">
+              {pos ? t('directions_note_from', { name }) : t('directions_note_to', { name })}
+            </p>
           </div>
           <div className="mt-auto flex flex-col gap-2">
             <ButtonLink to="/#book" variant="primary">

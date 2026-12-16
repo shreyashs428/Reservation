@@ -1,7 +1,8 @@
 /*
   The 3D map itself: MapLibre GL with free OpenFreeMap vector tiles (no API key),
-  an optional Esri satellite layer, and a simple 3D model of the farmhouse plot
-  extruded at the sample location. Loaded in its own chunk by MapViewer.
+  Esri satellite imagery under the style's 3D buildings, a pin for the location,
+  the visitor's own position and a route line between the two.
+  Loaded in its own chunk by MapPage.
 */
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -10,55 +11,24 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 export const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty'
 const SATELLITE_TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
 
-const M_PER_DEG_LAT = 111320
+export const VIEW = { zoom: 17.2, pitch: 62, bearing: -30 }
+const EMPTY = { type: 'FeatureCollection', features: [] }
 
-/** A rectangle `w` by `d` metres, centred `dx`, `dy` metres from the origin, as a GeoJSON ring. */
-function rect([lng, lat], dx, dy, w, d) {
-  const mLng = M_PER_DEG_LAT * Math.cos((lat * Math.PI) / 180)
-  const x0 = lng + (dx - w / 2) / mLng
-  const x1 = lng + (dx + w / 2) / mLng
-  const y0 = lat + (dy - d / 2) / M_PER_DEG_LAT
-  const y1 = lat + (dy + d / 2) / M_PER_DEG_LAT
-  return [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]]
-}
-
-function feature(coordinates, props) {
-  return { type: 'Feature', properties: props, geometry: { type: 'Polygon', coordinates } }
-}
-
-/** The plot: lawn, compound wall (four thin strips), gate posts, house, verandah and a shaded sit-out. */
-export function farmhouseGeoJSON(center) {
-  const W = 70
-  const D = 52
-  const t = 0.6
-  const wall = { kind: 'wall', height: 2.2, color: '#d9c7a8' }
-  return {
-    type: 'FeatureCollection',
-    features: [
-      feature(rect(center, 0, 0, W, D), { kind: 'lawn', height: 0.05, color: '#7f9c5a' }),
-      feature(rect(center, 0, D / 2, W, t), wall),
-      feature(rect(center, -W / 2, 0, t, D), wall),
-      feature(rect(center, W / 2, 0, t, D), wall),
-      feature(rect(center, -W / 4 - 3, -D / 2, W / 2 - 6, t), wall),
-      feature(rect(center, W / 4 + 3, -D / 2, W / 2 - 6, t), wall),
-      feature(rect(center, -3.4, -D / 2, 1, 1), { kind: 'gate', height: 3, color: '#98452e' }),
-      feature(rect(center, 3.4, -D / 2, 1, 1), { kind: 'gate', height: 3, color: '#98452e' }),
-      feature(rect(center, 0, -D / 2 + 9, 6, 18), { kind: 'drive', height: 0.08, color: '#c9b79a' }),
-      feature(rect(center, 0, 8, 22, 13), { kind: 'house', height: 7.5, color: '#f1e6d2' }),
-      feature(rect(center, 0, 8, 23.4, 14.4), { kind: 'roof', height: 8.3, base: 7.5, color: '#a64d34' }),
-      feature(rect(center, 0, -0.5, 22, 4), { kind: 'verandah', height: 3.6, color: '#e6d3b3' }),
-      feature(rect(center, 22, -10, 7, 7), { kind: 'gazebo', height: 3.2, color: '#c4805f' }),
-      feature(rect(center, -22, -12, 9, 5), { kind: 'pool', height: 0.1, color: '#5aa5c8' }),
-    ],
-  }
+function lineFeature(coordinates) {
+  return { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } }] }
 }
 
 function firstSymbolLayer(map) {
   return map.getStyle().layers.find((l) => l.type === 'symbol')?.id
 }
 
-function addLayers(map, center) {
-  const beforeLabels = firstSymbolLayer(map)
+function buildingLayer(map) {
+  return map.getStyle().layers.find((l) => l.type === 'fill-extrusion')?.id
+}
+
+function addLayers(map, satelliteOn) {
+  // Satellite sits above the flat map but under the 3D buildings and the labels.
+  const before = buildingLayer(map) || firstSymbolLayer(map)
   map.addSource('satellite', {
     type: 'raster',
     tiles: [SATELLITE_TILES],
@@ -67,27 +37,51 @@ function addLayers(map, center) {
     attribution: 'Imagery © Esri, Maxar, Earthstar Geographics',
   })
   map.addLayer(
-    { id: 'satellite', type: 'raster', source: 'satellite', layout: { visibility: 'none' } },
-    beforeLabels,
+    { id: 'satellite', type: 'raster', source: 'satellite', layout: { visibility: satelliteOn ? 'visible' : 'none' } },
+    before,
   )
-  map.addSource('farmhouse', { type: 'geojson', data: farmhouseGeoJSON(center) })
-  map.addLayer({
-    id: 'farmhouse-3d',
-    type: 'fill-extrusion',
-    source: 'farmhouse',
-    paint: {
-      'fill-extrusion-color': ['get', 'color'],
-      'fill-extrusion-height': ['get', 'height'],
-      'fill-extrusion-base': ['coalesce', ['get', 'base'], 0],
-      'fill-extrusion-opacity': 0.95,
-      'fill-extrusion-vertical-gradient': true,
+
+  const extrusion = buildingLayer(map)
+  if (extrusion) map.setPaintProperty(extrusion, 'fill-extrusion-opacity', 0.85)
+
+  map.addSource('route', { type: 'geojson', data: EMPTY })
+  const labels = firstSymbolLayer(map)
+  map.addLayer(
+    {
+      id: 'route-casing',
+      type: 'line',
+      source: 'route',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#ffffff', 'line-width': 8, 'line-opacity': 0.9 },
     },
-  })
+    labels,
+  )
+  map.addLayer(
+    {
+      id: 'route-line',
+      type: 'line',
+      source: 'route',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#2f6b3f', 'line-width': 4.5 },
+    },
+    labels,
+  )
 }
 
-const MapScene = forwardRef(function MapScene({ center, reducedMotion, onReady, onFail, onUserMove }, ref) {
+function userDot() {
+  const el = document.createElement('div')
+  el.className = 'user-dot'
+  el.setAttribute('aria-hidden', 'true')
+  return el
+}
+
+const MapScene = forwardRef(function MapScene(
+  { center, label, satellite = true, reducedMotion, onReady, onFail, onUserMove },
+  ref,
+) {
   const box = useRef(null)
   const mapRef = useRef(null)
+  const userMarker = useRef(null)
   const orbit = useRef({ on: false, raf: 0 })
 
   useImperativeHandle(ref, () => ({
@@ -109,13 +103,42 @@ const MapScene = forwardRef(function MapScene({ center, reducedMotion, onReady, 
       o.raf = requestAnimationFrame(step)
     },
     setPitch3D(on) {
-      mapRef.current?.easeTo({ pitch: on ? 62 : 0, duration: 900 })
+      mapRef.current?.easeTo({ pitch: on ? VIEW.pitch : 0, duration: 900 })
     },
     recenter() {
-      mapRef.current?.flyTo({ center, zoom: 17.7, pitch: 62, bearing: -28, duration: reducedMotion ? 0 : 1800 })
+      mapRef.current?.flyTo({ center, ...VIEW, duration: reducedMotion ? 0 : 1500 })
     },
-    zoomOut() {
-      mapRef.current?.flyTo({ center, zoom: 11.5, pitch: 40, bearing: 0, duration: reducedMotion ? 0 : 2200 })
+    /** Shows (or clears, with null) the visitor's position. */
+    setUser(pos) {
+      const map = mapRef.current
+      if (!map) return
+      if (!pos) {
+        userMarker.current?.remove()
+        userMarker.current = null
+        return
+      }
+      if (!userMarker.current) userMarker.current = new maplibregl.Marker({ element: userDot() })
+      userMarker.current.setLngLat([pos.lng, pos.lat]).addTo(map)
+    },
+    /** Draws the route: a list of [lng, lat] points, or null to clear it. */
+    setRoute(coordinates) {
+      const src = mapRef.current?.getSource('route')
+      src?.setData(coordinates?.length > 1 ? lineFeature(coordinates) : EMPTY)
+    },
+    /** Frames the location and the visitor together. */
+    fitBoth(pos) {
+      const map = mapRef.current
+      if (!map || !pos) return
+      const bounds = new maplibregl.LngLatBounds(center, center).extend([pos.lng, pos.lat])
+      const w = map.getContainer().clientWidth
+      const pad = Math.max(40, Math.min(110, w / 6))
+      map.fitBounds(bounds, {
+        padding: { top: pad + 40, bottom: pad + 60, left: pad, right: pad },
+        pitch: 45,
+        bearing: 0,
+        maxZoom: 16,
+        duration: reducedMotion ? 0 : 1600,
+      })
     },
     resize() {
       mapRef.current?.resize()
@@ -130,12 +153,11 @@ const MapScene = forwardRef(function MapScene({ center, reducedMotion, onReady, 
         container: box.current,
         style: STYLE_URL,
         center,
-        zoom: reducedMotion ? 17.7 : 10.5,
-        pitch: reducedMotion ? 62 : 0,
-        bearing: reducedMotion ? -28 : 0,
+        zoom: reducedMotion ? VIEW.zoom : VIEW.zoom - 1.5,
+        pitch: reducedMotion ? VIEW.pitch : 30,
+        bearing: reducedMotion ? VIEW.bearing : 0,
         maxPitch: 75,
         attributionControl: { compact: true },
-        cooperativeGestures: false,
       })
     } catch (e) {
       onFail?.(e)
@@ -144,8 +166,9 @@ const MapScene = forwardRef(function MapScene({ center, reducedMotion, onReady, 
     mapRef.current = map
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
 
-    const marker = new maplibregl.Marker({ color: '#98452e' }).setLngLat(center).addTo(map)
-    marker.getElement().setAttribute('aria-hidden', 'true')
+    const popup = new maplibregl.Popup({ offset: 30, closeButton: false }).setText(label || '')
+    const marker = new maplibregl.Marker({ color: '#98452e' }).setLngLat(center).setPopup(popup).addTo(map)
+    marker.getElement().setAttribute('aria-label', label || 'Location')
 
     const timer = setTimeout(() => {
       if (!loaded) onFail?.(new Error('The map took too long to load.'))
@@ -154,11 +177,9 @@ const MapScene = forwardRef(function MapScene({ center, reducedMotion, onReady, 
     map.on('load', () => {
       loaded = true
       clearTimeout(timer)
-      addLayers(map, center)
+      addLayers(map, satellite)
       onReady?.()
-      if (!reducedMotion) {
-        map.flyTo({ center, zoom: 17.7, pitch: 62, bearing: -28, duration: 4200, essential: true })
-      }
+      if (!reducedMotion) map.easeTo({ center, ...VIEW, duration: 2200, essential: true })
     })
     map.on('error', (e) => {
       // A failed tile is routine; only a style that never loads is fatal (handled by the timer).
@@ -177,6 +198,7 @@ const MapScene = forwardRef(function MapScene({ center, reducedMotion, onReady, 
       cancelAnimationFrame(o.raf)
       map.remove()
       mapRef.current = null
+      userMarker.current = null
     }
     // The map is created once; the centre never changes while the page is open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
