@@ -57,7 +57,8 @@ docker run -p 8000:8000 -v vrindavan-data:/data --env-file backend/.env vrindava
    - `ADMIN_PASSWORD`: a long random string
    - `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER`, `SMTP_PASSWORD` (a Gmail app password), `MAIL_FROM`
    - Optional, for the AI chat: `ANTHROPIC_API_KEY` (from the Claude Console). Without it the chat answers with the built-in offline helper. See [Turn it on](docs/FEATURE_IDEAS.md#turn-it-on).
-   - Free alternative for the AI chat: `GEMINI_API_KEY` from Google AI Studio (https://aistudio.google.com/apikey, sign in with a Google account and press "Get API key"). It is used when no Claude key is set; `AI_PROVIDER=gemini` forces it. `GEMINI_MODEL` defaults to `gemini-3.5-flash`.
+   - Free AI for the chat: `GROQ_API_KEY` from Groq (https://console.groq.com/keys, sign in and press "Create API Key"). Groq runs `llama-3.3-70b-versatile` by default (`GROQ_MODEL`) on its free tier. `GEMINI_API_KEY` from Google AI Studio (https://aistudio.google.com/apikey) is another free option.
+   - The chat tries Claude (if `ANTHROPIC_API_KEY` is set), then Groq, then Gemini. A busy provider is retried (`AI_RETRIES`, default 2) and then skipped; if every one is busy, the built-in offline helper answers. `AI_PROVIDER=groq` (or `claude`, `gemini`) puts that provider first.
    - With either key set, the booking form shows a "Polish with AI" button under "Who's coming?" that tidies the guest's note into clear, polite wording while keeping every name and number. The guest can undo it. Without a key the button is hidden.
 
 ## Pages

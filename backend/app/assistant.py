@@ -29,7 +29,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .attractions import CITY_CENTRE, distance_km, load_attractions
-from . import gemini
+from . import gemini, groq
 from .concierge_tools import TOOLS, run_tool
 from .config import settings
 from .errors import AppError
@@ -52,6 +52,8 @@ MSG_NOT_CONFIGURED = "The assistant isn't set up yet."
 MSG_BUSY = "The assistant is busy right now. Please try again in a minute."
 MSG_UNAVAILABLE = "The assistant is unavailable right now. Please try again shortly."
 MSG_CUT_SHORT = "The assistant's answer was cut short. Please try again."
+# Errors that mean "try the next provider" rather than "tell the guest".
+FALLBACK_CODES = {"AI_BUSY", "AI_UNAVAILABLE", "AI_NOT_CONFIGURED"}
 MSG_POLISH_DECLINED = "The assistant couldn't rewrite this note. Please put it in your own words."
 
 REFUSAL_REPLY = (
@@ -469,9 +471,29 @@ def chat(db: Session, messages: list[dict[str, str]], lang: str = "en") -> ChatA
         {"type": "text", "text": volatile_context(db, today(), lang)},
     ]
     db.rollback()  # end the read-only transaction so no connection is held while the model works
-    if settings.provider == "gemini":
-        data, steps = gemini.chat(db, "\n\n".join(b["text"] for b in system), messages, MAX_TOOL_ROUNDS)
-        return _finish(db, data, steps, lang)
+    flat = "\n\n".join(b["text"] for b in system)
+    for name in settings.providers:
+        try:
+            if name == "groq":
+                data, steps = groq.chat(db, flat, messages, MAX_TOOL_ROUNDS)
+            elif name == "gemini":
+                data, steps = gemini.chat(db, flat, messages, MAX_TOOL_ROUNDS)
+            else:
+                data, steps = _claude_chat(db, system, messages)
+            return _finish(db, data, steps, lang)
+        except AppError as e:
+            if e.code not in FALLBACK_CODES:
+                raise
+            log.warning("chat: %s failed (%s), trying the next provider", name, e.code)
+            db.rollback()
+    # Every AI provider is busy or down: the offline helper still answers the common questions.
+    from . import basic_concierge
+
+    log.warning("chat: no AI provider answered; using the offline helper")
+    return basic_concierge.chat(db, messages)
+
+
+def _claude_chat(db: Session, system: list[dict[str, Any]], messages: list[dict[str, str]]) -> tuple[dict[str, Any] | None, list[str]]:
     convo: list[dict[str, Any]] = list(messages)
     steps: list[str] = []
     for _ in range(MAX_TOOL_ROUNDS):
@@ -500,7 +522,37 @@ def chat(db: Session, messages: list[dict[str, str]], lang: str = "en") -> ChatA
     else:
         log.warning("chat: still calling tools after %s rounds", MAX_TOOL_ROUNDS)
         raise AppError(502, "AI_UNAVAILABLE", MSG_UNAVAILABLE)
-    return _finish(db, _json_output(response, "chat"), steps, lang)
+    return _json_output(response, "chat"), steps
+
+
+def _polish_with(purpose: str, system: str, content: str, limit: int) -> str:
+    """Rewrite a note with the first provider that answers; a busy one falls back to the next."""
+    error: AppError | None = None
+    for name in settings.providers:
+        try:
+            if name == "groq":
+                return _clean_polished(groq.polish(system, content), limit)
+            if name == "gemini":
+                text = gemini.polish(system, content)
+                if text is None:
+                    raise AppError(422, "AI_DECLINED", MSG_POLISH_DECLINED)
+                return _clean_polished(text, limit)
+            response = _create(
+                purpose,
+                system=system,
+                messages=[{"role": "user", "content": content}],
+                output_config={"effort": settings.ai_effort, "format": {"type": "json_schema", "schema": POLISH_SCHEMA}},
+            )
+            data = _json_output(response, purpose)
+            if data is None:
+                raise AppError(422, "AI_DECLINED", MSG_POLISH_DECLINED)
+            return _clean_polished(data.get("text"), limit)
+        except AppError as e:
+            if e.code not in FALLBACK_CODES:
+                raise
+            log.warning("%s: %s failed (%s), trying the next provider", purpose, name, e.code)
+            error = e
+    raise error or AppError(503, "AI_NOT_CONFIGURED", MSG_NOT_CONFIGURED)
 
 
 def _finish(db: Session, data: dict[str, Any] | None, steps: list[str], lang: str) -> ChatAnswer:
@@ -547,21 +599,7 @@ def polish_reason(note: str, check_in: date, check_out: date) -> str:
     nights = (check_out - check_in).days
     stay = f"{_day(check_in)} to {_day(check_out)} ({nights} night{'' if nights == 1 else 's'})"
     content = f"<stay>{settings.property_name}, {stay}</stay>\n<owner_note>\n{note}\n</owner_note>"
-    if settings.provider == "gemini":
-        text = gemini.polish(polish_instructions(), content)
-        if text is None:
-            raise AppError(422, "AI_DECLINED", MSG_POLISH_DECLINED)
-        return _clean_polished(text)
-    response = _create(
-        "polish",
-        system=polish_instructions(),
-        messages=[{"role": "user", "content": content}],
-        output_config={"effort": settings.ai_effort, "format": {"type": "json_schema", "schema": POLISH_SCHEMA}},
-    )
-    data = _json_output(response, "polish")
-    if data is None:
-        raise AppError(422, "AI_DECLINED", MSG_POLISH_DECLINED)
-    return _clean_polished(data.get("text"))
+    return _polish_with("polish", polish_instructions(), content, POLISH_MAX_CHARS)
 
 
 # ---------------------------------------------------------------------------
@@ -586,18 +624,4 @@ Put the rewritten note in the "text" field."""
 def polish_note(note: str) -> str:
     """Rewrite the guest's note. Only the note and the property name are sent."""
     content = f"<guest_note>\n{note}\n</guest_note>"
-    if settings.provider == "gemini":
-        text = gemini.polish(note_instructions(), content)
-        if text is None:
-            raise AppError(422, "AI_DECLINED", MSG_POLISH_DECLINED)
-        return _clean_polished(text, NOTE_MAX_CHARS)
-    response = _create(
-        "polish_note",
-        system=note_instructions(),
-        messages=[{"role": "user", "content": content}],
-        output_config={"effort": settings.ai_effort, "format": {"type": "json_schema", "schema": POLISH_SCHEMA}},
-    )
-    data = _json_output(response, "polish_note")
-    if data is None:
-        raise AppError(422, "AI_DECLINED", MSG_POLISH_DECLINED)
-    return _clean_polished(data.get("text"), NOTE_MAX_CHARS)
+    return _polish_with("polish_note", note_instructions(), content, NOTE_MAX_CHARS)

@@ -1,6 +1,7 @@
 """Google Gemini as a second AI provider for the guest chat and the owner's polish helper.
 
-It is used when GEMINI_API_KEY is set and no Claude credentials are (or when AI_PROVIDER=gemini).
+It is used when GEMINI_API_KEY is set and no Claude or Groq key is (or when AI_PROVIDER=gemini), and as a
+fallback when an earlier provider is busy.
 It calls the Gemini REST API directly with httpx, gives the model the same read-only tools as the
 Claude agent (concierge_tools.py), and asks for the final answer through one extra function,
 ``give_answer``, so the reply always arrives as structured fields.
@@ -14,6 +15,7 @@ from typing import Any
 import httpx
 from sqlalchemy.orm import Session
 
+from . import ai_http
 from .concierge_tools import TOOLS, run_tool
 from .config import settings
 from .errors import AppError
@@ -73,14 +75,14 @@ def _post(purpose: str, body: dict[str, Any]) -> dict[str, Any]:
         raise AppError(503, "AI_NOT_CONFIGURED", MSG_NOT_CONFIGURED)
     url = f"{API_BASE}/models/{settings.gemini_model}:generateContent"
     try:
-        r = httpx.post(url, json=body, headers={"x-goog-api-key": key}, timeout=TIMEOUT)
+        r = ai_http.post("Gemini", purpose, url, body, {"x-goog-api-key": key})
     except httpx.HTTPError as e:
         log.error("%s: could not reach the Gemini API: %s", purpose, e)
         raise AppError(502, "AI_UNAVAILABLE", MSG_UNAVAILABLE) from e
     if r.status_code in (401, 403):
         log.error("%s: Gemini rejected the API key (HTTP %s): %s", purpose, r.status_code, r.text[:300])
         raise AppError(503, "AI_NOT_CONFIGURED", MSG_NOT_CONFIGURED)
-    if r.status_code in (429, 503):
+    if r.status_code in (429, 503, 504):
         log.warning("%s: Gemini is busy or over its quota (HTTP %s)", purpose, r.status_code)
         raise AppError(503, "AI_BUSY", MSG_BUSY)
     if r.status_code >= 400:

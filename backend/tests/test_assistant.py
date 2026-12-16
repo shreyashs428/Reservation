@@ -245,17 +245,17 @@ def test_refusal_gets_a_friendly_reply(client, fake):
     assert r.json()["reply"] == assistant.REFUSAL_REPLY and r.json()["suggestion"] is None
 
 
-def test_cut_short_answer_is_an_error(client, fake):
+def test_cut_short_answer_falls_back_to_the_offline_helper(client, fake):
     fake.queue.append(fake_response(stop_reason="max_tokens", text='{"reply": "Well, the'))
     r = client.post(CHAT, json=conversation("Tell me everything"))
-    assert r.status_code == 502 and r.json()["code"] == "AI_UNAVAILABLE"
+    assert r.status_code == 200 and r.json()["mode"] == "basic" and r.json()["reply"]
 
 
 @pytest.mark.parametrize("text", ["not json", "[]", '{"reply": ""}', '{"reply": 42}'])
-def test_unusable_output_is_an_error(client, fake, text):
+def test_unusable_output_falls_back_to_the_offline_helper(client, fake, text):
     fake.queue.append(fake_response(text=text))
     r = client.post(CHAT, json=conversation("Hi"))
-    assert r.status_code == 502 and r.json()["code"] == "AI_UNAVAILABLE"
+    assert r.status_code == 200 and r.json()["mode"] == "basic"
 
 
 @pytest.mark.parametrize(
@@ -272,8 +272,12 @@ def test_unusable_output_is_an_error(client, fake, text):
     ],
 )
 def test_api_errors_map_to_friendly_codes(client, fake, error, status, code):
+    # The chat falls back to the offline helper; the polish helpers have none, so they show the error.
     fake.queue.append(error)
-    r = client.post(CHAT, json=conversation("Hi"))
+    r = client.post(CHAT, json=conversation("Any free weekends?"))
+    assert r.status_code == 200 and r.json()["mode"] == "basic", r.text
+    fake.queue.append(error)
+    r = client.post("/api/assistant/polish-note", json={"note": "Four of us"})
     assert r.status_code == status, r.text
     assert r.json()["code"] == code
     assert r.json()["detail"]
@@ -412,6 +416,8 @@ def test_missing_credentials_means_not_configured(client, monkeypatch, tmp_path,
     assistant.get_client.cache_clear()
     try:
         r = client.post(CHAT, json=conversation("Hi"))
+        assert r.status_code == 200 and r.json()["mode"] == "basic"  # the offline helper answers instead
+        r = client.post("/api/assistant/polish-note", json={"note": "Four of us"})
         assert r.status_code == 503 and r.json()["code"] == "AI_NOT_CONFIGURED"
     finally:
         assistant.get_client.cache_clear()
@@ -419,7 +425,7 @@ def test_missing_credentials_means_not_configured(client, monkeypatch, tmp_path,
 
 def test_credentials_failing_at_request_time(client, fake):
     fake.queue.append(anthropic.CredentialsError("refresh token expired"))
-    r = client.post(CHAT, json=conversation("Hi"))
+    r = client.post("/api/assistant/polish-note", json={"note": "Four of us"})
     assert r.status_code == 503 and r.json()["code"] == "AI_NOT_CONFIGURED"
 
 

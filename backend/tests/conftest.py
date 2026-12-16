@@ -22,6 +22,13 @@ limiter.enabled = False
 
 
 @pytest.fixture(autouse=True)
+def no_retry_waits(monkeypatch):
+    from app import ai_http
+
+    monkeypatch.setattr(ai_http, "sleep", lambda seconds: None)
+
+
+@pytest.fixture(autouse=True)
 def clean_db():
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)

@@ -58,7 +58,8 @@ def test_bad_tool_input_comes_back_as_an_error(client, fake):
 def test_endless_tool_calls_stop(client, fake):
     fake.queue += [tool_use_response(("nearby_places", {"interest": "kids", "limit": 2}))] * 10
     r = client.post(CHAT, json=conversation("Kids?"))
-    assert r.status_code == 502
+    assert r.status_code == 200 and r.json()["mode"] == "basic"  # gave up on the AI, answered offline
+    assert len(fake.calls) == 6
 
 
 def test_comments_draft_drops_contact_details(client, fake):

@@ -46,6 +46,7 @@ def fake(monkeypatch):
     monkeypatch.setattr(settings, "anthropic_api_key", "")
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    monkeypatch.setattr(settings, "groq_api_key", "")
     monkeypatch.setattr(settings, "gemini_api_key", "test-gemini-key")
     http = FakeHttp()
     monkeypatch.setattr(gemini.httpx, "post", http)
@@ -106,16 +107,27 @@ def test_safety_block_gives_polite_reply(client, fake):
     assert r.status_code == 200 and r.json()["suggestion"] is None and r.json()["reply"]
 
 
-@pytest.mark.parametrize("status,code", [(401, "AI_NOT_CONFIGURED"), (429, "AI_BUSY"), (500, "AI_UNAVAILABLE")])
-def test_http_errors(client, fake, status, code):
-    fake.queue = [(status, {"error": {"message": "x"}})]
+@pytest.mark.parametrize("status,code,tries", [(401, "AI_NOT_CONFIGURED", 1), (429, "AI_BUSY", 3), (503, "AI_BUSY", 3), (400, "AI_UNAVAILABLE", 1)])
+def test_http_errors(client, fake, status, code, tries):
+    # Busy answers are retried (AI_RETRIES=2 extra tries). The chat then falls back to the offline helper;
+    # the polish helper has no fallback, so it shows the error.
+    fake.queue = [(status, {"error": {"message": "x"}})] * tries
     r = ask(client)
-    assert r.status_code in (502, 503) and r.json()["code"] == code
+    assert r.status_code == 200 and r.json()["mode"] == "basic" and fake.queue == []
+    fake.queue = [(status, {"error": {"message": "x"}})] * tries
+    r = client.post("/api/assistant/polish-note", json={"note": "Four of us"})
+    assert r.status_code in (502, 503) and r.json()["code"] == code and fake.queue == []
+
+
+def test_busy_then_ok_is_retried(client, fake):
+    fake.queue = [(503, {"error": {"message": "overloaded"}}), call("give_answer", {"reply": "Hi!"})]
+    r = ask(client)
+    assert r.status_code == 200 and r.json()["reply"] == "Hi!" and r.json()["mode"] == "ai"
 
 
 def test_network_error(client, fake):
-    fake.queue = [httpx.ConnectError("down")]
-    assert ask(client).json()["code"] == "AI_UNAVAILABLE"
+    fake.queue = [httpx.ConnectError("down")] * 3
+    assert ask(client).json()["mode"] == "basic"
 
 
 def test_suggestion_outside_rules_is_dropped(client, fake):
