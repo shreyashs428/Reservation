@@ -10,7 +10,7 @@ import Nearby from './pages/Nearby'
 import NotFound from './pages/NotFound'
 import Review from './pages/Review'
 
-// three.js is large: load the 3D tour only when someone opens it.
+// MapLibre and the tour viewer are large: load those pages only when someone opens them.
 const MapPage = lazy(() => import('./pages/MapPage'))
 const HouseTour = lazy(() => import('./pages/HouseTour'))
 const MyBooking = lazy(() => import('./pages/MyBooking'))

@@ -11,12 +11,14 @@ import { api } from '../lib/api'
 import { directionsUrl, distanceKm, formatKm, mapsSearchUrl, originFromConfig } from '../lib/geo'
 import { useT } from '../lib/i18n'
 import { useConfig } from '../lib/useConfig'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
 
 const isTyping = (el) => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
 
 export default function Nearby() {
   const { config } = useConfig()
   const t = useT(NEARBY_STRINGS)
+  useDocumentTitle(`${t('doc_title')} · 74, Vrindavan`)
   const rawOrigin = originFromConfig(config)
   // The city-centre fallback has an English label; show it in the guest's language.
   const origin = rawOrigin.exact ? rawOrigin : { ...rawOrigin, label: t('city_centre') }

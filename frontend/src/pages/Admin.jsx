@@ -7,11 +7,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Card, Page, Skeleton } from '../components/ui'
 import { api } from '../lib/api'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
 import Dashboard from './admin/Dashboard'
 import Login from './admin/Login'
 import { clearKey, readKey, saveKey } from './admin/utils'
 
 export default function Admin() {
+  useDocumentTitle('Owner area · 74, Vrindavan')
   const [key, setKey] = useState(readKey)
   const [authed, setAuthed] = useState(false)
   const [checking, setChecking] = useState(() => !!readKey())

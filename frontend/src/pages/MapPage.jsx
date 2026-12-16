@@ -45,7 +45,9 @@ const STRINGS = {
     orbit_on: 'Stop rotating',
     orbit_off: 'Rotate',
     recenter: 'Back to the location',
-    show_both: 'Show me and the location',
+    show_both: 'Distance from current location',
+    start_journey: 'Start the journey',
+    locating: 'Finding you…',
     fullscreen: 'Full screen',
     exit_fullscreen: 'Exit full screen',
     fail_title: "The 3D map can't load here",
@@ -65,8 +67,6 @@ const STRINGS = {
     by_road_time: 'about {min} min by car',
     road_unknown: 'Road route not available, showing a straight line.',
     directions: 'Directions in Google Maps',
-    directions_note_from: 'Opens Google Maps with your location as the start and {name} as the destination.',
-    directions_note_to: 'Opens Google Maps with {name} as the destination.',
     check_dates: 'Check dates',
     house_tour: 'Walk through the house',
     explore: 'Explore nearby',
@@ -84,7 +84,9 @@ const STRINGS = {
     orbit_on: 'घुमाना रोकें',
     orbit_off: 'घुमाएँ',
     recenter: 'जगह पर वापस जाएँ',
-    show_both: 'मुझे और जगह दोनों दिखाएँ',
+    show_both: 'मौजूदा लोकेशन से दूरी',
+    start_journey: 'सफ़र शुरू करें',
+    locating: 'आपको खोज रहे हैं…',
     fullscreen: 'फ़ुल स्क्रीन',
     exit_fullscreen: 'फ़ुल स्क्रीन बंद करें',
     fail_title: '3D मैप यहाँ लोड नहीं हो सका',
@@ -104,8 +106,6 @@ const STRINGS = {
     by_road_time: 'कार से लगभग {min} मिनट',
     road_unknown: 'सड़क का रास्ता नहीं मिला, सीधी रेखा दिखाई जा रही है।',
     directions: 'Google Maps में रास्ता',
-    directions_note_from: 'Google Maps खुलेगा, शुरुआत आपकी लोकेशन से और मंज़िल {name}।',
-    directions_note_to: 'Google Maps खुलेगा, मंज़िल {name}।',
     check_dates: 'तारीखें देखें',
     house_tour: 'घर का टूर',
     explore: 'आसपास घूमें',
@@ -123,7 +123,9 @@ const STRINGS = {
     orbit_on: 'ફેરવવાનું બંધ કરો',
     orbit_off: 'ફેરવો',
     recenter: 'જગ્યા પર પાછા જાઓ',
-    show_both: 'મને અને જગ્યાને બતાવો',
+    show_both: 'હાલના લોકેશનથી અંતર',
+    start_journey: 'સફર શરૂ કરો',
+    locating: 'તમને શોધી રહ્યા છીએ…',
     fullscreen: 'ફુલ સ્ક્રીન',
     exit_fullscreen: 'ફુલ સ્ક્રીન બંધ કરો',
     fail_title: '3D નકશો અહીં લોડ ન થયો',
@@ -143,8 +145,6 @@ const STRINGS = {
     by_road_time: 'કારથી આશરે {min} મિનિટ',
     road_unknown: 'રસ્તાનો માર્ગ મળ્યો નહીં, સીધી રેખા બતાવીએ છીએ.',
     directions: 'Google Mapsમાં રસ્તો',
-    directions_note_from: 'Google Maps ખુલશે, શરૂઆત તમારા લોકેશનથી અને મંજિલ {name}.',
-    directions_note_to: 'Google Maps ખુલશે, મંજિલ {name}.',
     check_dates: 'તારીખો જુઓ',
     house_tour: 'ઘરની ટૂર',
     explore: 'આસપાસ ફરો',
@@ -232,6 +232,20 @@ export default function MapPage() {
   const [is3d, setIs3d] = useState(true)
   const [route, setRoute] = useState(null) // { km, minutes } from the road router, or 'none'
   const { status, pos, ask } = useVisitorLocation()
+  // Set when the visitor pressed "Distance from current location" before their position was known.
+  const wantOverview = useRef(false)
+  const [asked, setAsked] = useState(false)
+  const showDistance = () => {
+    setAsked(true)
+    scene.current?.setOrbit(false)
+    setOrbiting(false)
+    if (pos) {
+      scene.current?.fitBoth(pos)
+    } else {
+      wantOverview.current = true
+      ask()
+    }
+  }
 
   const center = [LOCATION.lng, LOCATION.lat]
   const straightKm = pos ? distanceKm(pos, LOCATION) : null
@@ -253,7 +267,10 @@ export default function MapPage() {
     let cancelled = false
     scene.current?.setUser(pos)
     scene.current?.setRoute([[pos.lng, pos.lat], center])
-    scene.current?.fitBoth(pos)
+    if (wantOverview.current) {
+      wantOverview.current = false
+      scene.current?.fitBoth(pos)
+    }
     setRoute(null)
     roadRoute(pos, LOCATION).then((r) => {
       if (cancelled) return
@@ -370,29 +387,61 @@ export default function MapPage() {
           </div>
         )}
 
-        {/* Location name */}
+        {/* Top left: the two main actions, then the location's name */}
         <motion.div
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="pointer-events-none absolute left-3 top-3 max-w-[70%] rounded-2xl bg-white/90 px-3 py-2 shadow-sm ring-1 ring-black/10 backdrop-blur sm:left-4 sm:top-4"
+          transition={{ delay: 0.2 }}
+          className="absolute left-3 top-3 flex max-w-[calc(100%-4rem)] flex-col items-start gap-2 sm:left-4 sm:top-4"
         >
-          {LOCATION.placeholder && (
-            <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-marigold-700">
-              <Info aria-hidden className="h-3.5 w-3.5" /> {t('placeholder_badge')}
-            </span>
+          {state === 'ready' && (
+            <button
+              type="button"
+              onClick={showDistance}
+              disabled={status === 'asking'}
+              data-testid="distance-button"
+              className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-white/95 px-3.5 text-sm font-semibold text-ink shadow-md ring-1 ring-black/10 backdrop-blur transition hover:bg-white disabled:opacity-70"
+            >
+              {status === 'asking' ? <Spinner className="h-4 w-4" /> : <Ruler aria-hidden className="h-4 w-4 text-forest-700" />}
+              <span className="truncate">{status === 'asking' ? t('locating') : t('show_both')}</span>
+              {pos && straightKm != null && (
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-forest-50 px-2 py-0.5 text-xs font-semibold text-forest-800">{formatKm(straightKm)}</span>
+              )}
+            </button>
           )}
-          <span className="mt-0.5 flex items-center gap-1.5 truncate text-sm font-semibold text-ink">
-            <MapPin aria-hidden className="h-4 w-4 shrink-0 text-clay-600" /> <span className="truncate">{name}</span>
-          </span>
-          <span className="block truncate text-xs text-ink-muted">{LOCATION.address}</span>
+          <a
+            href={directions}
+            target="_blank"
+            rel="noreferrer"
+            data-testid="journey-button"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-clay-600 px-3.5 text-sm font-semibold text-white shadow-md ring-1 ring-clay-700 transition hover:bg-clay-700"
+          >
+            <Navigation aria-hidden className="h-4 w-4" />
+            <span className="truncate">{t('start_journey')}</span>
+            <ExternalLink aria-hidden className="h-3.5 w-3.5 opacity-80" />
+          </a>
+          {asked && ['denied', 'error', 'unsupported'].includes(status) && (
+            <p className="max-w-[16rem] rounded-xl bg-white/95 px-3 py-2 text-xs leading-5 text-clay-800 shadow-sm ring-1 ring-black/10">
+              {{ denied: t('loc_denied'), error: t('loc_error'), unsupported: t('loc_unsupported') }[status]}
+            </p>
+          )}
+          <div className="pointer-events-none mt-1 rounded-xl bg-white/90 px-3 py-1.5 shadow-sm ring-1 ring-black/10 backdrop-blur">
+            {LOCATION.placeholder && (
+              <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-marigold-700">
+                <Info aria-hidden className="h-3 w-3" /> {t('placeholder_badge')}
+              </span>
+            )}
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+              <MapPin aria-hidden className="h-3.5 w-3.5 shrink-0 text-clay-600" /> <span className="truncate">{name}</span>
+            </span>
+          </div>
         </motion.div>
 
         {state === 'ready' && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-center gap-2 sm:inset-x-4 sm:bottom-4 sm:justify-start"
+            className="absolute bottom-3 left-3 right-10 flex flex-wrap items-center gap-2 sm:bottom-4 sm:left-4 sm:right-14"
           >
             <div className="inline-flex rounded-xl bg-white/90 p-1 shadow-sm ring-1 ring-black/10 backdrop-blur" role="group" aria-label={t('map')}>
               {[
@@ -425,11 +474,6 @@ export default function MapPage() {
             <ToolButton label={t('recenter')} onClick={() => scene.current?.recenter()}>
               <MapPin aria-hidden className="h-4 w-4" />
             </ToolButton>
-            {pos && (
-              <ToolButton label={t('show_both')} onClick={() => scene.current?.fitBoth(pos)}>
-                <LocateFixed aria-hidden className="h-4 w-4" />
-              </ToolButton>
-            )}
             <ToolButton label={isFullscreen ? t('exit_fullscreen') : t('fullscreen')} onClick={toggle}>
               {isFullscreen ? <Minimize2 aria-hidden className="h-4 w-4" /> : <Maximize2 aria-hidden className="h-4 w-4" />}
             </ToolButton>
@@ -497,21 +541,7 @@ export default function MapPage() {
         </Card>
 
         <Card className="flex flex-col gap-4 p-5">
-          <div>
-            <a
-              href={directions}
-              target="_blank"
-              rel="noreferrer"
-              data-testid="directions-link"
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-clay-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-clay-700"
-            >
-              <Navigation aria-hidden className="h-4 w-4" /> {t('directions')} <ExternalLink aria-hidden className="h-3.5 w-3.5 opacity-80" />
-            </a>
-            <p className="mt-2 text-xs leading-5 text-ink-subtle">
-              {pos ? t('directions_note_from', { name }) : t('directions_note_to', { name })}
-            </p>
-          </div>
-          <div className="mt-auto flex flex-col gap-2">
+          <div className="flex flex-col gap-2">
             <ButtonLink to="/#book" variant="primary">
               <CalendarDays aria-hidden /> {t('check_dates')} <ArrowRight aria-hidden />
             </ButtonLink>

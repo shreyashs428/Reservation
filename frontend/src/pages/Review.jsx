@@ -727,7 +727,7 @@ function InvalidLink() {
         <span className="grid h-12 w-12 place-items-center rounded-xl bg-sand-100 text-ink-subtle ring-1 ring-inset ring-line">
           <Link2Off aria-hidden className="h-5 w-5" />
         </span>
-        <h1 className="display mt-6 text-[34px] leading-[1.1] sm:text-[40px]">This review link doesn’t work</h1>
+        <h1 className="display mt-6 text-[34px] leading-[1.1] sm:text-[44px]">This review link doesn’t work</h1>
         <p className="mt-3 text-[15px] leading-6 text-ink-muted">
           We couldn’t find a booking request for it. The link may have been copied only in part, or the request is no longer
           in the system.
@@ -758,7 +758,7 @@ function LoadFailed({ error, onRetry }) {
   return (
     <Page className="container-page py-16 sm:py-24">
       <div className="mx-auto max-w-md">
-        <h1 className="display text-center text-[34px] leading-[1.1] sm:text-[40px]">Couldn’t load this request</h1>
+        <h1 className="display text-center text-[34px] leading-[1.1] sm:text-[44px]">Couldn’t load this request</h1>
         <p className="mt-3 text-center text-[15px] leading-6 text-ink-muted">
           Nothing has been approved or rejected. Check your connection, then try again.
         </p>

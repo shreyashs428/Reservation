@@ -105,7 +105,7 @@ const CONTROL =
 function FieldMessage({ id, error, hint }) {
   if (error) {
     return (
-      <p id={id} className="mt-1.5 flex items-start gap-1.5 text-[13px] leading-5 text-clay-700">
+      <p id={id} role="alert" className="mt-1.5 flex items-start gap-1.5 text-[13px] leading-5 text-clay-700">
         <CircleAlert aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         {error}
       </p>
@@ -361,7 +361,7 @@ export function Segmented({ options, value, onChange, label, className, size = '
             onClick={() => onChange(o.value)}
             className={cx(
               'inline-flex shrink-0 items-center gap-1.5 rounded-md font-medium transition-colors duration-150',
-              size === 'sm' ? 'h-7 px-2.5 text-[13px]' : 'h-8 px-3 text-sm',
+              size === 'sm' ? 'h-9 px-3 text-[13px] lg:h-7 lg:px-2.5' : 'h-10 px-3 text-sm lg:h-8',
               selected ? 'bg-surface text-ink shadow-xs ring-1 ring-line' : 'text-ink-muted hover:text-ink',
             )}
           >

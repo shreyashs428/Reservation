@@ -55,10 +55,10 @@ export function LogoMark({ className = 'h-9 w-9 sm:h-10 sm:w-10' }) {
 export function Logo({ subtitle }) {
   const t = useT(STRINGS)
   return (
-    <Link to="/" className="group inline-flex items-center gap-2.5 rounded-lg" aria-label={t('home')}>
+    <Link to="/" className="group inline-flex shrink-0 items-center gap-2 rounded-lg min-[400px]:gap-2.5" aria-label={t('home')}>
       <LogoMark />
       <span className="leading-none">
-        <span className="block font-display text-[20px] font-semibold leading-none tracking-[-.035em] text-ink sm:text-[23px]">74, Vrindavan</span>
+        <span className="block whitespace-nowrap font-display text-[18px] font-semibold leading-none tracking-[-.035em] text-ink min-[400px]:text-[20px] sm:text-[23px]">74, Vrindavan</span>
         {subtitle && <span className="mt-1 block text-[11px] font-medium text-ink-subtle">{subtitle}</span>}
       </span>
     </Link>
@@ -204,7 +204,11 @@ export function Layout({ children }) {
         <div className="container-page flex h-[74px] items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Logo subtitle={owner ? 'Owner area' : undefined} />
-            {owner && <Badge tone="dark" className="hidden sm:inline-flex">Owner</Badge>}
+            {owner && (
+              <span className="hidden sm:inline-flex">
+                <Badge tone="dark">Owner</Badge>
+              </span>
+            )}
           </div>
 
           {!owner && <DesktopNav />}
@@ -212,7 +216,7 @@ export function Layout({ children }) {
           {owner ? (
             <Link
               to="/"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-ink-muted transition-colors hover:bg-sand-100 hover:text-ink"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-ink-muted transition-colors hover:bg-sand-100 hover:text-ink"
             >
               View site <SquareArrowOutUpRight aria-hidden className="h-3.5 w-3.5" />
             </Link>

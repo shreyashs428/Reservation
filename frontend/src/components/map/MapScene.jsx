@@ -178,6 +178,21 @@ const MapScene = forwardRef(function MapScene(
       loaded = true
       clearTimeout(timer)
       addLayers(map, satellite)
+      // MapLibre opens the compact attribution at first; keep it folded so it doesn't cover the toolbar.
+      // It can open again when the imagery credit arrives, so fold it until the map first settles.
+      const fold = () => {
+        const attrib = box.current?.querySelector('.maplibregl-ctrl-attrib')
+        if (attrib?.classList.contains('maplibregl-compact')) {
+          attrib.classList.remove('maplibregl-compact-show')
+          attrib.removeAttribute('open')
+        }
+      }
+      fold()
+      map.on('sourcedata', fold)
+      map.once('idle', () => {
+        fold()
+        map.off('sourcedata', fold)
+      })
       onReady?.()
       if (!reducedMotion) map.easeTo({ center, ...VIEW, duration: 2200, essential: true })
     })

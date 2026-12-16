@@ -149,7 +149,21 @@ function FloorPlan({ index, onPick, t }) {
         const [x, y, w, h] = room.plan
         const active = i === index
         return (
-          <g key={room.id} onClick={() => onPick(i)} className="cursor-pointer">
+          <g
+            key={room.id}
+            onClick={() => onPick(i)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                onPick(i)
+              }
+            }}
+            role="button"
+            tabIndex={0}
+            aria-label={t(`r_${room.id}`)}
+            aria-current={active ? 'step' : undefined}
+            className="cursor-pointer outline-none focus-visible:[&>rect]:stroke-forest-700 focus-visible:[&>rect]:[stroke-width:1]"
+          >
             <motion.rect
               x={x}
               y={y}

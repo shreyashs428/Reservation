@@ -1,5 +1,6 @@
 import { ButtonLink, Page, cx } from '../components/ui'
 import { useLang, useT } from '../lib/i18n'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
 
 const STRINGS = {
   en: {
@@ -27,11 +28,12 @@ const STRINGS = {
 
 export default function NotFound() {
   const t = useT(STRINGS)
+  useDocumentTitle('Page not found · 74, Vrindavan')
   const { lang } = useLang()
   return (
     <Page className="container-page flex min-h-[60vh] flex-col items-center justify-center py-20 text-center">
       <p className="font-mono text-sm text-ink-subtle">{t('code')}</p>
-      <h1 className={cx('display mt-3 text-5xl', lang !== 'en' && 'leading-tight')}>{t('title')}</h1>
+      <h1 className={cx('display mt-3 text-[34px] sm:text-[44px]', lang !== 'en' && 'leading-tight')}>{t('title')}</h1>
       <p className="mt-3 max-w-md text-[15px] text-ink-muted">{t('text')}</p>
       <div className="mt-8 flex flex-wrap justify-center gap-2">
         <ButtonLink to="/" variant="primary">

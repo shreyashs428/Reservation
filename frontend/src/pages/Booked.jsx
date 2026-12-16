@@ -7,6 +7,7 @@ import Ticket from '../components/Ticket'
 import { Badge, Button, ButtonLink, Card, Page, StatusPill, cx } from '../components/ui'
 import { useDates, useT } from '../lib/i18n'
 import { useConfig } from '../lib/useConfig'
+import NotFound from './NotFound'
 
 const STRINGS = {
   en: {
@@ -171,7 +172,11 @@ export default function Booked() {
     to: booking ? fmt(booking.check_out, t('share_date')) : '',
   })
 
-  useDocumentTitle(t('doc_title', { name: config?.property_name || '74, Vrindavan' }))
+  // Booking references look like VR-AB12C; anything else is a mistyped or made-up link.
+  const validReference = /^VR-[A-Z0-9]{4,8}$/i.test(reference)
+  useDocumentTitle(validReference ? t('doc_title', { name: config?.property_name || '74, Vrindavan' }) : 'Page not found · 74, Vrindavan')
+
+  if (!validReference) return <NotFound />
 
   return (
     <Page className="container-page py-10 sm:py-16">
@@ -184,7 +189,7 @@ export default function Booked() {
           >
             <Check aria-hidden className="h-7 w-7" strokeWidth={2.25} />
           </motion.span>
-          <motion.h1 variants={rise} custom={1} className="display mt-6 text-[44px] leading-[1.05] sm:text-[56px]">
+          <motion.h1 variants={rise} custom={1} className="display mt-6 text-[38px] leading-[1.05] sm:text-[52px]">
             {t('title')}
           </motion.h1>
           <motion.p

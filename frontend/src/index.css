@@ -141,6 +141,13 @@
   html {
     -webkit-tap-highlight-color: transparent;
     scroll-padding-top: 5rem;
+    /* Keep focused or scrolled-to controls clear of the phone tab bar. */
+    scroll-padding-bottom: 5.5rem;
+  }
+  @media (min-width: 64rem) {
+    html {
+      scroll-padding-bottom: 1rem;
+    }
   }
   body {
     @apply bg-canvas font-sans text-ink antialiased;
@@ -244,4 +251,13 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .user-dot { animation: none; }
+}
+
+/* A photo that failed to load: hide it and give its frame a warm gradient instead. */
+img[data-failed] {
+  visibility: hidden;
+}
+:where(*):has(> img[data-failed]),
+:where(picture):has(> img[data-failed]) {
+  background-image: linear-gradient(135deg, #3d4f35 0%, #6f5a3f 55%, #98452e 100%);
 }

@@ -1,6 +1,7 @@
 /** Interface text for the nearby guide (the place data itself stays in English for now). */
 export const NEARBY_STRINGS = {
   en: {
+    doc_title: 'Nearby guide',
     hero_kicker: 'Your weekend, sorted',
     stat_places: 'handpicked places',
     stat_categories: 'kinds of outings',
@@ -69,6 +70,7 @@ export const NEARBY_STRINGS = {
     open_maps_label: 'Open {name} in Google Maps (new tab)',
   },
   hi: {
+    doc_title: 'आसपास की गाइड',
     hero_kicker: 'आपका वीकेंड, तैयार',
     stat_places: 'चुनी हुई जगहें',
     stat_categories: 'तरह की सैर',
@@ -135,6 +137,7 @@ export const NEARBY_STRINGS = {
     open_maps_label: '{name} को Google Maps में खोलें (नया टैब)',
   },
   gu: {
+    doc_title: 'આસપાસની ગાઇડ',
     hero_kicker: 'તમારો વીકએન્ડ, તૈયાર',
     stat_places: 'પસંદ કરેલી જગ્યાઓ',
     stat_categories: 'પ્રકારની સહેલ',
